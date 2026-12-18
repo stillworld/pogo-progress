@@ -41,7 +41,9 @@ export class ProgressChartComponent implements OnChanges {
     if (this.isLevel80 && this.selectedMetric === 'level') {
       this.selectedMetric = 'total_xp';
     }
-    const validHistory = this.userHistory.filter(row => row[this.selectedMetric] !== null && row[this.selectedMetric] !== undefined);
+    const validHistory = this.userHistory
+      .filter(row => row[this.selectedMetric] !== null && row[this.selectedMetric] !== undefined)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     if (validHistory.length === 0) return;
 
     const ctx = this.progressChartRef.nativeElement.getContext('2d');
