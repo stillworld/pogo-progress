@@ -102,7 +102,12 @@ exports.updateData = async (req, res) => {
 
     if (username !== originalUsername) {
       const newUserRows = await userRepository.findByUsername(username);
-      if (newUserRows.length === 0 || newUserRows[0].google_id !== req.user.googleId) {
+      const newOwner = newUserRows.length > 0 ? newUserRows[0].google_id : null;
+      if (newUserRows.length === 0) {
+        await userRepository.createUser(username, req.user.googleId);
+      } else if (!newOwner) {
+        await userRepository.updateUserGoogleId(username, req.user.googleId);
+      } else if (newOwner !== req.user.googleId) {
         return res.status(403).json({ error: 'Not authorized to assign to this trainer.' });
       }
     }

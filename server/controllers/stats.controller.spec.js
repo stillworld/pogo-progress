@@ -223,6 +223,43 @@ describe('Stats Controller', () => {
       expect(statsRepository.updateStat).toHaveBeenCalled();
       expect(cache.invalidateUser).toHaveBeenCalled();
     });
+
+    it('should create and link a new trainer when re-assigning to an unclaimed name', async () => {
+      statsRepository.getStatById.mockResolvedValue({ username: 'PAN' });
+      userRepository.findByUsername.mockImplementation((uname) => {
+        if (uname === 'PAN') return Promise.resolve([{ google_id: testGoogleId }]);
+        return Promise.resolve([]);
+      });
+      statsRepository.updateStat.mockResolvedValue(true);
+
+      const res = await request(app)
+        .put('/update-data/99')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ username: 'Stillworld', level: 50 });
+
+      expect(res.status).toBe(200);
+      expect(userRepository.createUser).toHaveBeenCalledWith('Stillworld', testGoogleId);
+      expect(statsRepository.updateStat).toHaveBeenCalled();
+    });
+
+    it('should link an existing unclaimed trainer when re-assigning', async () => {
+      statsRepository.getStatById.mockResolvedValue({ username: 'PAN' });
+      userRepository.findByUsername.mockImplementation((uname) => {
+        if (uname === 'PAN') return Promise.resolve([{ google_id: testGoogleId }]);
+        if (uname === 'Stillworld') return Promise.resolve([{ google_id: null }]);
+        return Promise.resolve([]);
+      });
+      statsRepository.updateStat.mockResolvedValue(true);
+
+      const res = await request(app)
+        .put('/update-data/99')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ username: 'Stillworld', level: 50 });
+
+      expect(res.status).toBe(200);
+      expect(userRepository.updateUserGoogleId).toHaveBeenCalledWith('Stillworld', testGoogleId);
+      expect(statsRepository.updateStat).toHaveBeenCalled();
+    });
   });
 
   describe('GET /get-chart-data', () => {
