@@ -59,6 +59,27 @@ describe('ProgressChartComponent', () => {
     expect(component.chartInstance?.data.datasets[0].label).toBe('Total XP');
   });
 
+  it('should plot labels chronologically regardless of input order', () => {
+    component.username = 'Trainer';
+    // API returns rows ORDER BY created_at DESC — chart must still plot oldest→newest
+    component.userHistory = [
+      { created_at: '2025-10-03T00:00:00Z', total_xp: 300 },
+      { created_at: '2024-04-24T00:00:00Z', total_xp: 100 },
+      { created_at: '2025-07-08T00:00:00Z', total_xp: 200 }
+    ];
+    component.selectedMetric = 'total_xp';
+    fixture.detectChanges();
+
+    (component as any).updateChart();
+
+    expect(component.chartInstance?.data.labels).toEqual([
+      new Date('2024-04-24T00:00:00Z').toLocaleDateString(),
+      new Date('2025-07-08T00:00:00Z').toLocaleDateString(),
+      new Date('2025-10-03T00:00:00Z').toLocaleDateString()
+    ]);
+    expect(component.chartInstance?.data.datasets[0].data).toEqual([100, 200, 300]);
+  });
+
   it('should handle different metrics correctly', () => {
     component.username = 'Trainer';
     component.userHistory = [{ created_at: '2024-01-01', level: 40, distance_walked: 100, caught: 50, stop_visited: 20, total_xp: 1000 }];
