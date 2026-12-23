@@ -1,7 +1,7 @@
 <div class="app-layout">
   <div class="grid-overlay"></div>
   <header class="header">
-    <nav class="nav-pill">
+    <nav class="topbar">
       <div class="nav-brand">
         <!-- Logo -->
         <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -48,7 +48,7 @@
             <div class="avatar">
               {{ user.name.charAt(0).toUpperCase() }}
             </div>
-            <button class="btn-pill btn-pill--outline" (click)="signOut()">Sign Out</button>
+            <button class="btn btn--outline" (click)="signOut()">Sign Out</button>
           </div>
         </ng-container>
         <ng-template #guestMode>

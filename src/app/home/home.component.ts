@@ -17,6 +17,7 @@ import { levenshtein } from '../utils/levenshtein';
 import { isPokemonDetailScreen } from '../utils/profile-stats.parser';
 
 import { StatsCalculatorService } from '../services/stats-calculator.service';
+import { ToastService } from '../services/toast.service';
 
 type PageState = 'idle' | 'processing' | 'success' | 'error';
 
@@ -39,7 +40,16 @@ export class HomeComponent implements OnInit, OnDestroy {
   isAnimating = false;
   isPostingStats = false;
 
-  errorMessage = '';
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+  set errorMessage(msg: string) {
+    this._errorMessage = msg;
+    if (msg) {
+      this.toastService.show(msg, 'error', 8000);
+    }
+  }
   rawOcrText = '';
   showDebug = false;
 
@@ -91,7 +101,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private funFactService: FunFactService,
     public authService: AuthService,
-    private statsCalculator: StatsCalculatorService
+    private statsCalculator: StatsCalculatorService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit() {

@@ -1,7 +1,8 @@
 <div class="toast-container">
   <div *ngFor="let toast of toasts$ | async" 
-       class="toast-message" 
+       class="toast-message"
        [ngClass]="'toast-' + toast.type"
+       [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
        (click)="removeToast(toast.id)">
     <div class="toast-content">
       <span class="toast-icon">

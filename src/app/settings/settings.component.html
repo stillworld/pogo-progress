@@ -27,7 +27,7 @@
     <div class="glass-card settings-group">
       <div class="group-header">
         <h3>Trainer: <span class="trainer-name">{{ preference.username }}</span></h3>
-        <button class="action-btn danger-text" (click)="unlinkTrainer(preference.username)">Unlink</button>
+        <button class="settings-btn danger-text" (click)="unlinkTrainer(preference.username)">Unlink</button>
       </div>
 
       <div class="setting-item">
@@ -36,7 +36,7 @@
           <span class="setting-desc">Used when the OCR cannot determine the unit.</span>
         </div>
         <div class="setting-control">
-          <select [(ngModel)]="preference.default_unit" (change)="savePreferences(preference)" class="glass-select">
+          <select [(ngModel)]="preference.default_unit" (change)="savePreferences(preference)" class="settings-select">
             <option value="km">Kilometers (km)</option>
             <option value="mi">Miles (mi)</option>
           </select>
@@ -82,7 +82,7 @@
           <span class="setting-desc">Download your stats as a JSON file.</span>
         </div>
         <div class="setting-control">
-          <button class="action-btn primary" (click)="exportData()">Export JSON</button>
+          <button class="settings-btn primary" (click)="exportData()">Export JSON</button>
         </div>
       </div>
 
@@ -92,7 +92,7 @@
           <span class="setting-desc">Permanently delete all stats and unbind this Google account.</span>
         </div>
         <div class="setting-control">
-          <button class="action-btn danger" (click)="deleteAccount()">Delete Account</button>
+          <button class="settings-btn danger" (click)="deleteAccount()">Delete Account</button>
         </div>
       </div>
     </div>
@@ -101,9 +101,9 @@
 
   <div *ngIf="!isLoading && !preference && !error" class="glass-card empty-state">
     <p>You haven't uploaded any data for your trainer yet.</p>
-    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
-      <a routerLink="/" class="action-btn primary">Go to Home</a>
-      <button class="action-btn danger" (click)="deleteAccount()">Delete Account</button>
+    <div class="empty-state-actions">
+      <a routerLink="/" class="settings-btn primary">Go to Home</a>
+      <button class="settings-btn danger" (click)="deleteAccount()">Delete Account</button>
     </div>
   </div>
 </div>

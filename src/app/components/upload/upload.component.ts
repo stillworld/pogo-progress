@@ -13,7 +13,6 @@ export class UploadComponent implements OnChanges {
   @Input() isProcessing = false;
   @Input() previewUrl: string | null = null;
   @Input() state: string = 'idle';
-  @Input() errorMessage: string = '';
   @Input() displayTutorial: boolean = true;
   
   @ViewChild('exampleModal') exampleModal!: ElementRef<HTMLDialogElement>;

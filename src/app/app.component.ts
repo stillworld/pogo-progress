@@ -9,7 +9,7 @@ import { AuthService } from './services/auth.service';
 })
 export class AppComponent implements OnInit {
   user$ = this.authService.user$;
-  isDarkMode = false;
+  isDarkMode = true;
 
   constructor(
     public authService: AuthService,
@@ -18,11 +18,11 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     if (isPlatformBrowser(this.platformId)) {
-      // Restore saved theme preference
+      // Restore saved theme preference (dark is the default)
       const savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'dark') {
-        this.isDarkMode = true;
-        document.documentElement.setAttribute('data-theme', 'dark');
+      if (savedTheme === 'light') {
+        this.isDarkMode = false;
+        document.documentElement.setAttribute('data-theme', 'light');
       }
 
       this.user$.subscribe(user => {
@@ -42,12 +42,12 @@ export class AppComponent implements OnInit {
   toggleDarkMode() {
     if (!isPlatformBrowser(this.platformId)) return;
     this.isDarkMode = !this.isDarkMode;
-    if (this.isDarkMode) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('theme', 'dark');
+    if (!this.isDarkMode) {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('theme', 'light');
     } else {
       document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('theme', 'light');
+      localStorage.setItem('theme', 'dark');
     }
   }
 }

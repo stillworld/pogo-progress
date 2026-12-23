@@ -1,4 +1,4 @@
-<div class="logbook-container glass-card">
+<div class="logbook-container">
   <header class="logbook-header">
     <h2>Data Logbook</h2>
     <p>View, edit, or delete past entries<ng-container *ngIf="primaryTrainer"> for <strong>{{ primaryTrainer }}</strong></ng-container>.</p>
@@ -204,7 +204,7 @@
         <h4>{{ formatDate(comparisonResult.newer.created_at) }}</h4>
       </div>
       <div class="compare-column delta-entry">
-        <div class="entry-label" style="visibility: hidden;">&nbsp;</div>
+        <div class="entry-label entry-label--spacer">&nbsp;</div>
         <h4>Difference</h4>
       </div>
 

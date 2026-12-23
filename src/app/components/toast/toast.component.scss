@@ -15,12 +15,10 @@
   max-width: 400px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: var(--card-bg, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.2));
-  color: var(--text-color, #ffffff);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  background: var(--color-surface);
+  border: var(--border-subtle);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-float);
   cursor: pointer;
   animation: slideIn 0.3s ease-out forwards;
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -39,31 +37,19 @@
 }
 
 .toast-error {
-  border-left: 4px solid #ff4b4b;
-  background: rgba(255, 75, 75, 0.1);
-  color: #ff4b4b;
+  border-left: 4px solid var(--color-danger);
 }
 
 .toast-error .toast-icon {
-  color: #ff4b4b;
-}
-
-.toast-error .toast-text {
-  color: #fff; /* keep text white for better contrast */
+  color: var(--color-danger);
 }
 
 .toast-success {
-  border-left: 4px solid #4caf50;
-  background: rgba(76, 175, 80, 0.1);
-  color: #4caf50;
+  border-left: 4px solid var(--color-success);
 }
 
 .toast-success .toast-icon {
-  color: #4caf50;
-}
-
-.toast-success .toast-text {
-  color: #fff;
+  color: var(--color-success);
 }
 
 @keyframes slideIn {

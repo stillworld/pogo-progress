@@ -1,47 +1,59 @@
+/* Shadow Grey + Sandy Clay palette — dark is the default theme */
 :root {
-  /* Daylight Inspired Typography */
   --font-serif: 'Playfair Display', serif;
   --font-sans: 'Inter', sans-serif;
-  --font-mono: 'Inter', sans-serif; /* Fallback for data */
-  
-  /* Modern Daylight Palette (Light Mode) */
-  --color-base: #F9F6F0; /* Soft cream */
-  --color-surface: #FFFFFF; /* Clean white */
-  --color-text-primary: #1A1A1A; /* Charcoal */
-  --color-text-secondary: #6B6B6B; /* Muted gray */
-  
+
+  --color-base: #272727; /* Shadow Grey */
+  --color-surface: rgba(51, 51, 51, 0.92);
+  --color-text-primary: #EFE9E0; /* Warm off-white */
+  --color-text-secondary: #ABA096; /* Warm muted gray */
+  --color-on-primary: #272727; /* Text/icons on Sandy Clay fills */
+
+  /* RGB triplets for alpha-composited colors */
+  --rgb-text-primary: 239, 233, 224;
+  --rgb-surface: 51, 51, 51;
+  --rgb-primary: 212, 170, 125;
+  --rgb-success: 16, 185, 129;
+  --rgb-danger: 211, 47, 47;
+
   /* Border & Shadow */
-  --border-subtle: 1px solid rgba(0, 0, 0, 0.08);
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05);
-  --shadow-float: 0 10px 40px rgba(0, 0, 0, 0.1);
-
-  /* Accents */
-  --color-primary: #FF5A00; /* Bright Daylight Orange */
-  --color-primary-hover: #E04D00;
-  --color-success: #10B981; /* Emerald Green for positive gains */
-  --color-danger: #D32F2F; 
-  --color-secondary-bg: #B4A6F0; /* Light purple section bg */
-  
-  /* Metrics */
-  --border-radius-pill: 9999px;
-  --border-radius-card: 16px;
-}
-
-/* Dark Mode Overrides */
-[data-theme="dark"] {
-  --color-base: #1A1A1A;
-  --color-surface: rgba(36, 36, 36, 0.92);
-  --color-text-primary: #F0EDE8;
-  --color-text-secondary: #9A9A9A;
-  --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
+  --color-border: rgba(212, 170, 125, 0.15);
+  --border-subtle: 1px solid var(--color-border);
   --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.3);
   --shadow-float: 0 10px 40px rgba(0, 0, 0, 0.5);
-  --grid-overlay-color: rgba(255,255,255,0.03);
+
+  /* Accents */
+  --color-primary: #D4AA7D; /* Sandy Clay */
+  --color-primary-hover: #E3BC8E; /* Lighter clay on hover */
+  --color-success: #10B981; /* Emerald Green for positive gains */
+  --color-danger: #D32F2F;
+  --color-warning: #FBBF24; /* Amber */
+  --color-warning-bg: rgba(251, 191, 36, 0.12);
+  --grid-overlay-color: rgba(212, 170, 125, 0.04);
+
+  /* Metrics */
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-card: 12px;
 }
 
-[data-theme="dark"] body {
-  background-color: #1A1A1A;
-  color: var(--color-text-primary);
+/* Light Mode Overrides */
+[data-theme="light"] {
+  --color-base: #F2EADD; /* Sandy-tinted cream */
+  --color-surface: #FCF8F1;
+  --color-text-primary: #272727; /* Shadow Grey */
+  --color-text-secondary: #6E6257;
+  --rgb-text-primary: 39, 39, 39;
+  --rgb-surface: 252, 248, 241;
+  --rgb-primary: 166, 123, 75;
+  --color-border: rgba(94, 74, 48, 0.14);
+  --color-primary: #A67B4B; /* Darker clay for text-level contrast */
+  --color-primary-hover: #8F6B41;
+  --color-warning: #B45309;
+  --color-warning-bg: rgba(245, 158, 11, 0.12);
+  --shadow-soft: 0 4px 20px rgba(94, 74, 48, 0.08);
+  --shadow-float: 0 10px 40px rgba(94, 74, 48, 0.14);
+  --grid-overlay-color: rgba(94, 74, 48, 0.05);
 }
 
 * {
@@ -82,13 +94,13 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-text-secondary);
 }
 
-/* Pill Buttons */
-.btn-pill {
+/* Buttons */
+.btn {
   background: var(--color-text-primary);
   color: var(--color-base);
   border: none;
-  border-radius: var(--border-radius-pill);
-  padding: 0.75rem 1.5rem;
+  border-radius: var(--border-radius-md);
+  padding: 0.65rem 1.25rem;
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 0.95rem;
@@ -97,29 +109,32 @@ h1, h2, h3, h4, h5, h6 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  
+
   &:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: var(--shadow-soft);
-    background: #000;
+    background: rgb(var(--rgb-text-primary) / 0.9);
   }
 }
 
-.btn-pill--outline {
+.btn--outline {
   background: transparent;
   color: var(--color-text-primary);
-  border: 1px solid var(--color-text-primary);
-  
+  border: 1px solid rgb(var(--rgb-text-primary) / 0.3);
+
   &:hover {
-    background: var(--color-text-primary);
-    color: var(--color-base);
+    border-color: var(--color-text-primary);
+    background: rgb(var(--rgb-text-primary) / 0.06);
+    color: var(--color-text-primary);
+    box-shadow: none;
+    transform: none;
   }
 }
 
-.btn-pill--accent {
+.btn--accent {
   background: var(--color-primary);
-  color: white;
-  
+  color: var(--color-on-primary);
+
   &:hover {
     background: var(--color-primary-hover);
   }
@@ -131,13 +146,20 @@ a {
   text-decoration: none;
 }
 
+/* Visible focus ring for keyboard navigation */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* Modern inputs */
 input, select, textarea {
   font-family: var(--font-sans);
   font-size: 1rem;
   padding: 0.75rem 1rem;
   border: var(--border-subtle);
-  border-radius: var(--border-radius-card);
+  border-radius: var(--border-radius-sm);
   background: var(--color-surface);
   color: var(--color-text-primary);
   max-width: 100%;
@@ -147,7 +169,7 @@ input, select, textarea {
   &:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(255, 90, 0, 0.1);
+    box-shadow: 0 0 0 3px rgb(var(--rgb-primary) / 0.1);
   }
 }
 
@@ -183,10 +205,113 @@ input, select, textarea {
   left: 0;
   width: 100%;
   height: 100%;
-  background-image: 
+  background-image:
     linear-gradient(to right, var(--grid-overlay-color, rgba(0,0,0,0.03)) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-overlay-color, rgba(0,0,0,0.03)) 1px, transparent 1px);
   background-size: 5rem 5rem;
   pointer-events: none;
   z-index: 0;
+}
+
+/* Shared card surface (applied across components) */
+.glass-card {
+  background: var(--color-surface);
+  border: var(--border-subtle);
+  border-radius: var(--border-radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Loading skeleton shimmer */
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--rgb-text-primary) / 0.06) 25%,
+    rgb(var(--rgb-text-primary) / 0.12) 50%,
+    rgb(var(--rgb-text-primary) / 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Pokéball loading spinner */
+.pokeball-spinner {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    to bottom,
+    var(--color-primary) 50%,
+    var(--color-surface) 50%
+  );
+  border: 2px solid var(--color-text-primary);
+  animation: pokeball-spin 0.9s linear infinite;
+
+  .pokeball-band {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    transform: translateY(-50%);
+    background: var(--color-text-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: var(--color-surface);
+      border: 2px solid var(--color-text-primary);
+    }
+  }
+}
+
+@keyframes pokeball-spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-secondary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Username mismatch warning banner */
+.username-mismatch-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border-radius: 12px;
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--color-warning);
+    margin-top: 0.15rem;
+  }
 }
