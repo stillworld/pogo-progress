@@ -10,6 +10,7 @@ import { AuthService } from '../services/auth.service';
 // without a full Angular TestBed setup (avoids heavy OCR/HTTP deps).
 // ---------------------------------------------------------------------------
 import { StatsCalculatorService } from '../services/stats-calculator.service';
+import { ToastService } from '../services/toast.service';
 
 function createComponent(): HomeComponent {
   const http = jasmine.createSpyObj('HttpClient', ['get', 'post', 'put']);
@@ -26,8 +27,9 @@ function createComponent(): HomeComponent {
     getToken: jasmine.createSpy().and.returnValue('fake-token'),
   } as unknown as AuthService;
   const statsCalculator = new StatsCalculatorService();
+  const toastService = { show: jasmine.createSpy(), remove: jasmine.createSpy() } as unknown as ToastService;
 
-  return new HomeComponent(ocrService, http as any, ngZone, cdr, funFactService, authService, statsCalculator);
+  return new HomeComponent(ocrService, http as any, ngZone, cdr, funFactService, authService, statsCalculator, toastService);
 }
 
 // Helper: set up minimal HomeComponent state so calculateDiffs() can run.

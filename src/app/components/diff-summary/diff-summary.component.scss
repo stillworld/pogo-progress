@@ -4,11 +4,9 @@
   border-radius: var(--border-radius-card);
   padding: 1.5rem;
   box-shadow: var(--shadow-soft);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
 
-  &:hover {
-    box-shadow: var(--shadow-float);
-    transform: translateY(-2px);
+  &--pace {
+    margin-top: 1.5rem;
   }
 }
 
@@ -67,7 +65,7 @@
 }
 
 .diff-value {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.1rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;

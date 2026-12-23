@@ -15,11 +15,6 @@
   min-width: 0;
   overflow: visible;
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-float);
-  }
-
   dt {
     font-family: var(--font-sans);
     color: var(--color-text-secondary);
@@ -42,25 +37,25 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
   }
 }
 
 .stat-diff-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-success, #10b981);
-  background: rgba(16, 185, 129, 0.12);
+  color: var(--color-success);
+  background: rgb(var(--rgb-success) / 0.12);
   padding: 0.15rem 0.45rem;
   border-radius: 6px;
   text-transform: none;
   letter-spacing: normal;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 
   &.stat-diff-badge--negative {
-    color: var(--color-danger, #ff4d4f);
-    background: rgba(255, 77, 79, 0.12);
+    color: var(--color-danger);
+    background: rgb(var(--rgb-danger) / 0.12);
   }
 }
 
@@ -87,14 +82,14 @@
   left: 0;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-success, #10b981);
+  color: var(--color-success);
   pointer-events: none;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   animation: float-up-fade 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 
   &.floating-diff--negative {
-    color: var(--color-danger, #ff4d4f);
+    color: var(--color-danger);
   }
 }
 
@@ -136,7 +131,7 @@
 
     &:focus {
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgba(255, 90, 0, 0.2);
+      box-shadow: 0 0 0 3px rgb(var(--rgb-primary) / 0.2);
     }
   }
 }

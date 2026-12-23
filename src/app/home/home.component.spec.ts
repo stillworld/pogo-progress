@@ -2,6 +2,7 @@ import exifr from 'exifr';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ProfileOcrService, ProfileOcrParseError, InvalidScreenshotError, OcrTimeoutError } from '../services/profile-ocr.service';
+import { ToastService } from '../services/toast.service';
 import { HomeComponent } from './home.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { getApiUrl } from '../config';
@@ -19,6 +20,10 @@ describe('HomeComponent', () => {
         {
           provide: ProfileOcrService,
           useValue: { extractFromFile: jasmine.createSpy('extractFromFile') },
+        },
+        {
+          provide: ToastService,
+          useValue: jasmine.createSpyObj('ToastService', ['show', 'remove']),
         },
       ],
       schemas: [NO_ERRORS_SCHEMA]

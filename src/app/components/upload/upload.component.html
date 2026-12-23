@@ -3,17 +3,17 @@
   <p class="home__instructions">
     Upload a <strong>trainer profile</strong> or <strong>Pokémon detail</strong> screenshot from Pokémon GO to track your Level, XP, distance, catches, stops, and Stardust. Uploaded screenshots are only processed client-side.
   </p>
-  <div class="action-buttons-row" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.5rem; justify-content: center;">
-    <button *ngIf="displayTutorial" type="button" class="btn-pill btn-pill--outline view-example-btn" (click)="openExampleModal()">
-      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: text-bottom;">
+  <div class="action-buttons-row">
+    <button *ngIf="displayTutorial" type="button" class="btn btn--outline view-example-btn" (click)="openExampleModal()">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"></circle>
         <line x1="12" y1="16" x2="12" y2="12"></line>
         <line x1="12" y1="8" x2="12.01" y2="8"></line>
       </svg>
       Example
     </button>
-    <button *ngIf="displayTutorial" type="button" class="btn-pill btn-pill--outline demo-btn" (click)="onPlayDemo()">
-      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: text-bottom;">
+    <button *ngIf="displayTutorial" type="button" class="btn btn--outline demo-btn" (click)="onPlayDemo()">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="5 3 19 12 5 21 5 3"></polygon>
       </svg>
       Play Demo
@@ -44,7 +44,7 @@
       <polyline points="17 8 12 3 7 8"></polyline>
       <line x1="12" y1="3" x2="12" y2="15"></line>
     </svg>
-    <div style="display: flex; flex-direction: column; gap: 4px;">
+    <div class="drop-zone__text">
       <span class="drop-zone__title">Drop images here or click to browse</span>
       <span class="drop-zone__hint">Max size: 10MB</span>
     </div>
@@ -76,7 +76,7 @@
         <line x1="6" y1="6" x2="18" y2="18"></line>
       </svg>
     </button>
-    <h2 style="color: rgb(136, 175, 58)">Example Screenshot</h2>
+    <h2>Example Screenshot</h2>
     <p>Ensure the "Total Activity" section is fully visible like this:</p>
     <img src="assets/0n7ketb83odf1.jpeg" alt="Example of correct screenshot format" class="example-screenshot-img" />
   </div>

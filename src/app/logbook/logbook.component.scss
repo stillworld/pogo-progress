@@ -85,7 +85,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     font-size: 0.75rem;
-    background: rgba(0,0,0,0.02);
+    background: rgb(var(--rgb-text-primary) / 0.03);
   }
 
   th.sortable-col {
@@ -94,7 +94,7 @@
     transition: background 0.2s ease, color 0.2s ease;
 
     &:hover {
-      background: rgba(0,0,0,0.05);
+      background: rgb(var(--rgb-text-primary) / 0.06);
       color: var(--color-text-primary);
     }
 
@@ -114,7 +114,7 @@
   }
 
   tr:hover td {
-    background: rgba(0,0,0,0.01);
+    background: rgb(var(--rgb-text-primary) / 0.03);
   }
   
   .actions {
@@ -148,9 +148,9 @@
   &.edit-btn:hover { background: var(--color-base); color: var(--color-primary); }
   &.delete-btn:hover { background: var(--color-base); color: var(--color-danger); }
   &.save-btn { color: var(--color-primary); }
-  &.save-btn:hover { background: rgba(255, 90, 0, 0.1); }
+  &.save-btn:hover { background: rgb(var(--rgb-primary) / 0.1); }
   &.cancel-btn { color: var(--color-danger); }
-  &.cancel-btn:hover { background: rgba(211, 47, 47, 0.1); }
+  &.cancel-btn:hover { background: rgb(var(--rgb-danger) / 0.1); }
 }
 
 .edit-input, .inline-edit-input {
@@ -166,7 +166,7 @@
   
   &:focus {
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 2px rgba(255, 90, 0, 0.1);
+    box-shadow: 0 0 0 2px rgb(var(--rgb-primary) / 0.1);
   }
 }
 
@@ -222,19 +222,13 @@
     align-items: center;
     justify-content: center;
     box-shadow: var(--shadow-soft);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-float);
-    }
-    
+
     .velocity-value {
       font-size: 1.75rem;
       font-weight: 500;
       color: var(--color-text-primary);
       margin-bottom: 0.25rem;
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
 
       &.velocity-negative {
         color: var(--color-danger);
@@ -297,7 +291,7 @@
     
     button {
       padding: 0.5rem 1.25rem;
-      border-radius: var(--border-radius-pill);
+      border-radius: var(--border-radius-sm);
       border: none;
       font-weight: 500;
       cursor: pointer;
@@ -308,7 +302,7 @@
         background: var(--color-base);
         color: var(--color-text-primary);
         
-        &:hover { background: rgba(0,0,0,0.05); }
+        &:hover { background: rgb(var(--rgb-text-primary) / 0.05); }
       }
       
       &.confirm-delete-btn {
@@ -364,7 +358,7 @@
   justify-content: space-between;
   gap: 2rem;
   padding: 1rem 2rem;
-  border-radius: var(--border-radius-pill);
+  border-radius: var(--border-radius-md);
   background: var(--color-surface);
   border: var(--border-subtle);
   box-shadow: var(--shadow-float);
@@ -384,16 +378,16 @@
 
   .compare-btn {
     background: var(--color-text-primary);
-    color: white;
+    color: var(--color-base);
     padding: 0.5rem 1.5rem;
-    border-radius: var(--border-radius-pill);
+    border-radius: var(--border-radius-sm);
     border: none;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
     
     &:hover {
-      background: #000;
+      background: rgb(var(--rgb-text-primary) / 0.9);
       transform: translateY(-1px);
     }
   }
@@ -457,7 +451,11 @@
     margin-bottom: 0.5rem;
     display: inline-block;
     padding: 0.25rem 0.75rem;
-    border-radius: var(--border-radius-pill);
+    border-radius: var(--border-radius-sm);
+
+    &--spacer {
+      visibility: hidden;
+    }
   }
 
   .compare-cell {
@@ -473,7 +471,7 @@
     background: var(--color-base);
     
     &.positive {
-      color: #2e7d32; /* Soft green */
+      color: var(--color-success);
     }
 
     &.negative {
@@ -487,7 +485,7 @@
     
     button {
       padding: 0.75rem 2rem;
-      border-radius: var(--border-radius-pill);
+      border-radius: var(--border-radius-sm);
       border: 1px solid var(--color-text-secondary);
       background: transparent;
       font-weight: 500;
@@ -524,10 +522,6 @@
     margin-bottom: 1.5rem;
     box-shadow: var(--shadow-soft);
     padding: 0.5rem;
-
-    &:hover {
-      box-shadow: var(--shadow-float);
-    }
   }
 
   .logbook-table .checkbox-cell {
