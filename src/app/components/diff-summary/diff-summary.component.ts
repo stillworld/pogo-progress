@@ -1,7 +1,11 @@
 import { Component, Input } from '@angular/core';
 
+import { CommonModule } from '@angular/common';
+
 @Component({
   selector: 'app-diff-summary',
+  standalone: true,
+  imports: [CommonModule],
   templateUrl: './diff-summary.component.html',
   styleUrls: ['./diff-summary.component.scss']
 })

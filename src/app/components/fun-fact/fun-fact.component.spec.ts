@@ -7,7 +7,7 @@ describe('FunFactComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ FunFactComponent ]
+      imports: [ FunFactComponent ]
     })
     .compileComponents();
 

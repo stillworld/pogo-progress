@@ -2,8 +2,12 @@ import { Component } from '@angular/core';
 import { ToastService, ToastMessage } from '../../services/toast.service';
 import { Observable } from 'rxjs';
 
+import { CommonModule } from '@angular/common';
+
 @Component({
   selector: 'app-toast',
+  standalone: true,
+  imports: [CommonModule],
   templateUrl: './toast.component.html',
   styleUrls: ['./toast.component.scss']
 })

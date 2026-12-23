@@ -22,18 +22,18 @@ import { ToastService } from './services/toast.service';
     AppComponent,
     HomeComponent,
     LogbookComponent,
-    UploadComponent,
-    DiffSummaryComponent,
-    StatCardComponent,
-    FunFactComponent,
-    ProgressChartComponent,
-    ToastComponent
+    ProgressChartComponent
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     HttpClientModule,
-    FormsModule
+    FormsModule,
+    UploadComponent,
+    DiffSummaryComponent,
+    StatCardComponent,
+    FunFactComponent,
+    ToastComponent
   ],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: AuthHttpInterceptor, multi: true },
