@@ -16,6 +16,8 @@ import exifr from 'exifr';
 import { levenshtein } from '../utils/levenshtein';
 import { isPokemonDetailScreen } from '../utils/profile-stats.parser';
 
+import { StatsCalculatorService } from '../services/stats-calculator.service';
+
 type PageState = 'idle' | 'processing' | 'success' | 'error';
 
 @Component({
@@ -88,7 +90,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
     private funFactService: FunFactService,
-    public authService: AuthService
+    public authService: AuthService,
+    private statsCalculator: StatsCalculatorService
   ) {}
 
   ngOnInit() {
@@ -569,262 +572,38 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   calculateDiffs(animate: boolean = true): void {
-    const hasPastHistory = !!this.previousStats || (this.userHistory && this.userHistory.length > 0);
-    if (!this.stats || !hasPastHistory) {
-      this.statDiffs = null;
-      this.dailyAverages = null;
-      this.diffDays = 0;
-      return;
-    }
+    const res = this.statsCalculator.calculate(
+      this.stats,
+      this.previousStats,
+      this.userHistory,
+      this.currentStatId,
+      this.screenshotDate,
+      this.isStardustOnlyUpload
+    );
+    this.statDiffs = res.statDiffs;
+    this.dailyAverages = res.dailyAverages;
+    this.diffDays = res.diffDays;
 
-    const getPrevStardustVal = (): number | null => {
-      let rawVal: number | null = null;
-      if (this.previousStats) {
-        if (this.previousStats.stardust != null) rawVal = Number(this.previousStats.stardust);
-        else if (this.previousStats.previousStardust != null) rawVal = Number(this.previousStats.previousStardust);
-      }
-      if (rawVal === null && this.userHistory && this.userHistory.length > 0) {
-        const pastRows = this.userHistory.filter((r: any) => r.id !== this.currentStatId);
-        const rowWithStardust = pastRows.find((r: any) => r.stardust != null);
-        if (rowWithStardust) rawVal = Number(rowWithStardust.stardust);
-      }
-      // Safe correction for leading-1 artifact on previous stardust:
-      // If previous stardust is in [10M, 20M) and the current stardust is smaller,
-      // or the uncorrected difference represents an impossible large drop but
-      // the corrected difference is small/reasonable, strip the leading 1.
-      if (rawVal != null && rawVal >= 10_000_000 && rawVal < 20_000_000 && this.stats?.stardust != null) {
-        const currentDust = this.stats.stardust;
-        const uncorrectedDiff = currentDust - rawVal;
-        const correctedPrev = rawVal - 10_000_000;
-        const correctedDiff = currentDust - correctedPrev;
-        if (uncorrectedDiff < -1_000_000 && correctedDiff >= -1_000_000 && correctedDiff <= 1_000_000) {
-          rawVal = correctedPrev;
-        }
-      }
-      return rawVal;
-    };
-
-    const prevStardust = getPrevStardustVal();
-
-    // Auto-correct leading 1 icon artifact on Stardust (e.g. 15,343,876 when previous stardust was 5,343,551)
-    if (
-      this.stats?.stardust != null &&
-      this.stats.stardust >= 10_000_000 &&
-      prevStardust != null &&
-      prevStardust < 10_000_000
-    ) {
-      const correctedDust = this.stats.stardust - 10_000_000;
-      const diffWithCorrection = correctedDust - prevStardust;
-      const originalDiff = this.stats.stardust - prevStardust;
-      if (originalDiff >= 9_000_000 && diffWithCorrection >= -1_000_000 && diffWithCorrection <= 1_000_000) {
-        this.stats.stardust = correctedDust;
-        if (this.displayStats) {
-          this.displayStats.stardust = correctedDust;
-        }
-      }
-    }
-
-    // Stardust-only uploads: only compute the stardust diff, skip profile metrics
-    if (this.isStardustOnlyUpload) {
-      if (
-        this.stats.stardust != null &&
-        prevStardust != null
-      ) {
-        const stardustDiff = (this.stats.stardust || 0) - prevStardust;
-        if (stardustDiff !== 0) {
-          this.statDiffs = { level: 0, distanceWalked: 0, pokemonCaught: 0, pokestopsVisited: 0, totalXp: 0, stardust: stardustDiff };
-          const now = this.screenshotDate ? this.screenshotDate.getTime() : Date.now();
-          const prevCreatedAt = this.previousStats?.created_at || (this.userHistory && this.userHistory.length > 0 ? this.userHistory.find((r: any) => r.id !== this.currentStatId)?.created_at : null);
-          const prevDate = prevCreatedAt ? new Date(prevCreatedAt).getTime() : now;
-          this.diffDays = Math.max((now - prevDate) / (1000 * 60 * 60 * 24), 0);
-          this.dailyAverages = this.diffDays >= 1
-            ? { level: 0, distanceWalked: 0, pokemonCaught: 0, pokestopsVisited: 0, totalXp: 0, stardust: stardustDiff / this.diffDays }
-            : null;
-          if (animate) {
-            this.startAnimations();
-          }
-        } else {
-          this.statDiffs = null;
-          this.dailyAverages = null;
-          this.diffDays = 0;
-        }
-      } else {
-        console.log('[DEBUG Stardust] Stardust-only upload missing current or prev stardust. current:', this.stats.stardust, 'prev:', prevStardust);
-        this.statDiffs = null;
-        this.dailyAverages = null;
-        this.diffDays = 0;
-      }
-      return;
-    }
-
-    // Bug 6: When previousStats is null (e.g. first upload, or response dropped),
-    // fall back to userHistory for all fields — previously only stardust had this fallback.
-    const getPrevValue = (dbField: string): number => {
-      if (this.previousStats && this.previousStats[dbField] != null) {
-        return Number(this.previousStats[dbField]) || 0;
-      }
-      if (this.userHistory && this.userHistory.length > 0) {
-        const pastRows = this.userHistory.filter((r: any) => r.id !== this.currentStatId);
-        const row = pastRows.find((r: any) => r[dbField] != null);
-        if (row) return Number(row[dbField]) || 0;
-      }
-      return 0;
-    };
-
-    const diffs: { level: number; distanceWalked: number; pokemonCaught: number; pokestopsVisited: number; totalXp: number; stardust?: number } = {
-      level: (this.stats.level || 0) - getPrevValue('level'),
-      distanceWalked: (this.stats.distanceWalked || 0) - getPrevValue('distance_walked'),
-      pokemonCaught: (this.stats.pokemonCaught || 0) - getPrevValue('caught'),
-      pokestopsVisited: (this.stats.pokestopsVisited || 0) - getPrevValue('stop_visited'),
-      totalXp: (this.stats.totalXp || 0) - getPrevValue('total_xp'),
-    };
-    if (this.stats.stardust !== null && this.stats.stardust !== undefined && prevStardust !== null) {
-      diffs.stardust = (this.stats.stardust || 0) - prevStardust;
-    }
-
-    if (
-      diffs.level !== 0 ||
-      diffs.distanceWalked !== 0 ||
-      diffs.pokemonCaught !== 0 ||
-      diffs.pokestopsVisited !== 0 ||
-      diffs.totalXp !== 0 ||
-      (diffs.stardust !== undefined && diffs.stardust !== 0)
-    ) {
-      this.statDiffs = diffs;
-
-      const now = this.screenshotDate ? this.screenshotDate.getTime() : Date.now();
-      const prevCreatedAt = this.previousStats?.created_at || (this.userHistory && this.userHistory.length > 0 ? this.userHistory.find((r: any) => r.id !== this.currentStatId)?.created_at : null);
-      const prevDate = prevCreatedAt ? new Date(prevCreatedAt).getTime() : now;
-      this.diffDays = Math.max((now - prevDate) / (1000 * 60 * 60 * 24), 0);
-
-      if (this.diffDays >= 1) {
-        this.dailyAverages = {
-          level: diffs.level / this.diffDays,
-          distanceWalked: diffs.distanceWalked / this.diffDays,
-          pokemonCaught: diffs.pokemonCaught / this.diffDays,
-          pokestopsVisited: diffs.pokestopsVisited / this.diffDays,
-          totalXp: diffs.totalXp / this.diffDays,
-          stardust: diffs.stardust !== undefined ? diffs.stardust / this.diffDays : undefined,
-        };
-      } else {
-        this.dailyAverages = null;
-      }
-
-      if (animate) {
-        this.startAnimations();
-      }
-    } else {
-      this.statDiffs = null;
-      this.dailyAverages = null;
-      this.diffDays = 0;
+    if (animate && this.statDiffs) {
+      this.startAnimations();
     }
   }
 
   startAnimations(): void {
     if (!this.stats || !this.displayStats) return;
-
-    const getPrevNum = (field: string): number => {
-      if (this.previousStats && this.previousStats[field] != null) {
-        return Number(this.previousStats[field]) || 0;
-      }
-      if (this.userHistory && this.userHistory.length > 0) {
-        const pastRows = this.userHistory.filter((r: any) => r.id !== this.currentStatId);
-        const row = pastRows.find((r: any) => r[field] != null);
-        if (row) return Number(row[field]) || 0;
-      }
-      return 0;
-    };
-
-    let startStardust = getPrevNum('stardust');
-    if (startStardust === 0 && this.previousStats?.previousStardust != null) {
-      startStardust = Number(this.previousStats.previousStardust) || 0;
-    }
-
-    // Safe correction for leading-1 artifact on startStardust:
-    if (startStardust >= 10_000_000 && startStardust < 20_000_000 && this.stats?.stardust != null) {
-      const targetStardust = Number(this.stats.stardust) || 0;
-      const uncorrectedDiff = targetStardust - startStardust;
-      const correctedStart = startStardust - 10_000_000;
-      const correctedDiff = targetStardust - correctedStart;
-      if (uncorrectedDiff < -1_000_000 && correctedDiff >= -1_000_000 && correctedDiff <= 1_000_000) {
-        startStardust = correctedStart;
-      }
-    }
-
-    const startObj = {
-      level: getPrevNum('level'),
-      distanceWalked: getPrevNum('distance_walked'),
-      pokemonCaught: getPrevNum('caught'),
-      pokestopsVisited: getPrevNum('stop_visited'),
-      totalXp: getPrevNum('total_xp'),
-      stardust: startStardust,
-    };
-
-    const targetObj = {
-      level: Number(this.stats.level) || 0,
-      distanceWalked: Number(this.stats.distanceWalked) || 0,
-      pokemonCaught: Number(this.stats.pokemonCaught) || 0,
-      pokestopsVisited: Number(this.stats.pokestopsVisited) || 0,
-      totalXp: Number(this.stats.totalXp) || 0,
-      stardust: Number(this.stats.stardust) || 0,
-    };
-
-    // Only apply starting values if the current parsed stat is not null (so we don't accidentally display '0' when missing)
-    if (this.stats.level !== null) this.displayStats.level = startObj.level;
-    if (this.stats.distanceWalked !== null) this.displayStats.distanceWalked = startObj.distanceWalked;
-    if (this.stats.pokemonCaught !== null) this.displayStats.pokemonCaught = startObj.pokemonCaught;
-    if (this.stats.pokestopsVisited !== null) this.displayStats.pokestopsVisited = startObj.pokestopsVisited;
-    if (this.stats.totalXp !== null) this.displayStats.totalXp = startObj.totalXp;
-    if (this.stats.stardust !== null) this.displayStats.stardust = startObj.stardust;
-
-    const duration = 1500;
-
     this.isAnimating = true;
-    const startTime = performance.now();
-
-    const easeOutQuad = (x: number): number => {
-      return 1 - (1 - x) * (1 - x);
-    };
-
-    this.ngZone.runOutsideAngular(() => {
-        const animate = (currentTime: number) => {
-          const elapsed = currentTime - startTime;
-          const progress = Math.min(elapsed / duration, 1);
-          const easedProgress = easeOutQuad(progress);
-
-          if (this.displayStats) {
-            if (this.stats?.level !== null) this.displayStats.level = Math.round(startObj.level + (targetObj.level - startObj.level) * easedProgress);
-            if (this.stats?.distanceWalked !== null) this.displayStats.distanceWalked = startObj.distanceWalked + (targetObj.distanceWalked - startObj.distanceWalked) * easedProgress;
-            if (this.stats?.pokemonCaught !== null) this.displayStats.pokemonCaught = Math.round(startObj.pokemonCaught + (targetObj.pokemonCaught - startObj.pokemonCaught) * easedProgress);
-            if (this.stats?.pokestopsVisited !== null) this.displayStats.pokestopsVisited = Math.round(startObj.pokestopsVisited + (targetObj.pokestopsVisited - startObj.pokestopsVisited) * easedProgress);
-            if (this.stats?.totalXp !== null) this.displayStats.totalXp = Math.round(startObj.totalXp + (targetObj.totalXp - startObj.totalXp) * easedProgress);
-            if (this.stats?.stardust !== null) this.displayStats.stardust = Math.round(startObj.stardust + (targetObj.stardust - startObj.stardust) * easedProgress);
-            
-            // Trigger local change detection for this component only, preventing global app lag
-            this.cdr.detectChanges();
-          }
-
-          if (progress < 1) {
-            requestAnimationFrame(animate);
-          } else {
-            this.ngZone.run(() => {
-              this.isAnimating = false;
-              // Snap exactly to final values
-              if (this.displayStats && this.stats) {
-                if (this.stats.level !== null) this.displayStats.level = targetObj.level;
-                if (this.stats.distanceWalked !== null) this.displayStats.distanceWalked = targetObj.distanceWalked;
-                if (this.stats.pokemonCaught !== null) this.displayStats.pokemonCaught = targetObj.pokemonCaught;
-                if (this.stats.pokestopsVisited !== null) this.displayStats.pokestopsVisited = targetObj.pokestopsVisited;
-                if (this.stats.totalXp !== null) this.displayStats.totalXp = targetObj.totalXp;
-                if (this.stats.stardust !== null) this.displayStats.stardust = targetObj.stardust;
-              }
-              this.cdr.detectChanges();
-            });
-          }
-        };
-
-        requestAnimationFrame(animate);
-      });
+    this.statsCalculator.animateStats(
+      this.stats,
+      this.displayStats,
+      this.previousStats,
+      this.userHistory,
+      this.currentStatId,
+      this.ngZone,
+      this.cdr,
+      () => {
+        this.isAnimating = false;
+      }
+    );
   }
 
 

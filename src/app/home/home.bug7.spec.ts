@@ -9,6 +9,8 @@ import { AuthService } from '../services/auth.service';
 // Minimal stubs so we can instantiate HomeComponent in pure-unit style
 // without a full Angular TestBed setup (avoids heavy OCR/HTTP deps).
 // ---------------------------------------------------------------------------
+import { StatsCalculatorService } from '../services/stats-calculator.service';
+
 function createComponent(): HomeComponent {
   const http = jasmine.createSpyObj('HttpClient', ['get', 'post', 'put']);
   const ngZone: NgZone = {
@@ -23,8 +25,9 @@ function createComponent(): HomeComponent {
     user$: { subscribe: jasmine.createSpy().and.returnValue({ unsubscribe() {} }) },
     getToken: jasmine.createSpy().and.returnValue('fake-token'),
   } as unknown as AuthService;
+  const statsCalculator = new StatsCalculatorService();
 
-  return new HomeComponent(ocrService, http as any, ngZone, cdr, funFactService, authService);
+  return new HomeComponent(ocrService, http as any, ngZone, cdr, funFactService, authService, statsCalculator);
 }
 
 // Helper: set up minimal HomeComponent state so calculateDiffs() can run.

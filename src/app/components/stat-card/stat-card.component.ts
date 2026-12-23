@@ -1,7 +1,12 @@
 import { Component, EventEmitter, Input, Output, ChangeDetectorRef, ElementRef, OnInit, OnChanges, OnDestroy, SimpleChanges, ViewChild, HostListener } from '@angular/core';
 
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
 @Component({
   selector: 'app-stat-card',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
   templateUrl: './stat-card.component.html',
   styleUrls: ['./stat-card.component.scss']
 })

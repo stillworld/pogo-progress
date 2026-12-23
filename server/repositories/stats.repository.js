@@ -1,6 +1,22 @@
 const db = require('../db');
 
 class StatsRepository {
+  _buildPlaceholders(arr) {
+    return arr.map(() => '?').join(',');
+  }
+
+  _mapUserData(userRows, rows) {
+    const userMap = {};
+    for (const u of userRows) {
+      userMap[u.username] = { google_id: u.google_id, default_unit: u.default_unit };
+    }
+    for (const row of rows) {
+      row.google_id = userMap[row.username].google_id;
+      row.default_unit = userMap[row.username].default_unit;
+    }
+    return rows;
+  }
+
   async getPreviousStats(username, date) {
     const [rows] = await db.execute('SELECT * FROM stats WHERE username = ? AND created_at < ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 1', [username, date]);
     return rows.length > 0 ? rows[0] : null;
@@ -15,7 +31,7 @@ class StatsRepository {
     const [userRows] = await db.execute('SELECT username FROM users WHERE google_id = ? AND is_deleted = 0', [googleId]);
     if (userRows.length === 0) return null;
     const usernames = userRows.map(u => u.username);
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
     const [rows] = await db.execute(`SELECT * FROM stats WHERE username IN (${placeholders}) AND created_at < ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 1`, [...usernames, date]);
     return rows.length > 0 ? rows[0] : null;
   }
@@ -24,7 +40,7 @@ class StatsRepository {
     const [userRows] = await db.execute('SELECT username FROM users WHERE google_id = ? AND is_deleted = 0', [googleId]);
     if (userRows.length === 0) return null;
     const usernames = userRows.map(u => u.username);
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
     const [rows] = await db.execute(`SELECT stardust, created_at FROM stats WHERE username IN (${placeholders}) AND created_at < ? AND stardust IS NOT NULL AND is_deleted = 0 ORDER BY created_at DESC LIMIT 1`, [...usernames, date]);
     return rows.length > 0 ? rows[0] : null;
   }
@@ -71,19 +87,10 @@ class StatsRepository {
     if (userRows.length === 0) return [];
 
     const usernames = userRows.map(u => u.username);
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
 
     const [rows] = await db.execute(`SELECT stats.* FROM stats WHERE username IN (${placeholders}) AND is_deleted = 0 ORDER BY created_at DESC`, usernames);
-
-    const userMap = {};
-    for (const u of userRows) {
-      userMap[u.username] = { google_id: u.google_id, default_unit: u.default_unit };
-    }
-    for (const row of rows) {
-      row.google_id = userMap[row.username].google_id;
-      row.default_unit = userMap[row.username].default_unit;
-    }
-    return rows;
+    return this._mapUserData(userRows, rows);
   }
 
   async getPaginatedStatsByGoogleId(googleId, limit, offset, sortField = 'created_at', sortDir = 'desc') {
@@ -97,19 +104,10 @@ class StatsRepository {
     if (userRows.length === 0) return [];
 
     const usernames = userRows.map(u => u.username);
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
 
     const [rows] = await db.execute(`SELECT stats.* FROM stats WHERE username IN (${placeholders}) AND is_deleted = 0 ORDER BY ${actualSortField} ${actualSortDir} LIMIT ${parsedLimit} OFFSET ${parsedOffset}`, usernames);
-
-    const userMap = {};
-    for (const u of userRows) {
-      userMap[u.username] = { google_id: u.google_id, default_unit: u.default_unit };
-    }
-    for (const row of rows) {
-      row.google_id = userMap[row.username].google_id;
-      row.default_unit = userMap[row.username].default_unit;
-    }
-    return rows;
+    return this._mapUserData(userRows, rows);
   }
 
   async getStatsByUsername(username) {
@@ -130,20 +128,20 @@ class StatsRepository {
 
   async getStatsByUsernames(usernames) {
     if (usernames.length === 0) return [];
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
     const [rows] = await db.execute(`SELECT * FROM stats WHERE username IN (${placeholders}) AND is_deleted = 0 ORDER BY username ASC, created_at ASC`, usernames);
     return rows;
   }
 
   async softDeleteStatsByUsernames(usernames) {
     if (usernames.length === 0) return;
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
     await db.execute(`UPDATE stats SET is_deleted = 1 WHERE username IN (${placeholders})`, usernames);
   }
 
   async hardDeleteStatsByUsernames(usernames) {
     if (usernames.length === 0) return;
-    const placeholders = usernames.map(() => '?').join(',');
+    const placeholders = this._buildPlaceholders(usernames);
     await db.execute(`DELETE FROM stats WHERE username IN (${placeholders})`, usernames);
   }
 }

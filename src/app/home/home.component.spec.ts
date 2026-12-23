@@ -611,6 +611,7 @@ tick(100);
 
       // The POST still happens
       const postReq = httpMock.expectOne(`${getApiUrl()}/post-data`);
+      expect(postReq.request.method).toBe('POST');
       postReq.flush({ success: true });
       httpMock.expectOne(`${getApiUrl()}/get-user-stats/CachedTrainer`).flush([]);
     }));
