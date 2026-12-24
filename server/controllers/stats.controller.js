@@ -2,10 +2,11 @@ const cache = require('../cache');
 const userRepository = require('../repositories/user.repository');
 const statsRepository = require('../repositories/stats.repository');
 const { handleServerError } = require('../utils/errorHandler');
+const { logUpload } = require('../utils/uploadLogger');
 
 exports.postData = async (req, res) => {
   try {
-    const { username, level, distanceWalked, caught, stopVisited, totalXp, stardust, entryName, createdAt, uploadedAt } = req.body;
+    const { username, level, distanceWalked, caught, stopVisited, totalXp, stardust, entryName, createdAt, uploadedAt, rawOcrText } = req.body;
     if (!username) {
       return res.status(400).json({ error: 'Username required' });
     }
@@ -81,6 +82,16 @@ exports.postData = async (req, res) => {
 
     cache.invalidateUser(req.user ? req.user.googleId : null, username);
     res.json({ success: true, statId, previousStats });
+
+    logUpload({
+      username,
+      authenticated: Boolean(req.user),
+      statId,
+      parsed: { level, distanceWalked, caught, stopVisited, totalXp, stardust, entryName },
+      screenshotAt: createdAt || null,
+      previousStatsId: previousStats ? previousStats.id : null,
+      rawOcrText: rawOcrText || null,
+    });
   } catch (err) {
     return handleServerError(res, err, 'Failed to save trainer stats.');
   }
