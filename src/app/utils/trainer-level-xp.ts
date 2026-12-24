@@ -106,6 +106,49 @@ const profileXpBarDenominatorToLevel = new Map<number, number>([
   [175_800_000, 49],
 ]);
 
+// Total XP required to reach each level, per the profile XP bar denominators
+// (33.5M is level 41's bar = cumulative requirement for 42, and so on).
+// Only levels 40+ are listed — below that the legacy/modern curves diverge
+// too much to derive reliably from XP alone.
+const TOTAL_XP_FOR_LEVEL: readonly (readonly [number, number])[] = [
+  [20_000_000, 40],
+  [26_000_000, 41],
+  [33_500_000, 42],
+  [42_500_000, 43],
+  [53_500_000, 44],
+  [66_500_000, 45],
+  [81_800_000, 46],
+  [99_800_000, 47],
+  [120_800_000, 48],
+  [145_800_000, 49],
+  [175_800_000, 50],
+];
+
+/**
+ * Derive the trainer level directly from total XP. Only covers levels 40+
+ * where the cumulative requirements are unambiguous across XP curves.
+ */
+export function lookupLevelByTotalXp(totalXp: number): number | null {
+  let level: number | null = null;
+  for (const [requiredXp, candidateLevel] of TOTAL_XP_FOR_LEVEL) {
+    if (totalXp >= requiredXp) level = candidateLevel;
+  }
+  return level;
+}
+
+/**
+ * Whether a level read is impossibly low for the given total XP.
+ * Rejects only when totalXp exceeds the NEXT level's cumulative requirement
+ * under every supported curve, so legacy-era screenshots stay valid.
+ */
+export function isLevelImpossibleForXp(level: number, totalXp: number): boolean {
+  const threshold = Math.max(
+    modernCumulative[level + 1] ?? Infinity,
+    legacyCumulative[level + 1] ?? Infinity,
+  );
+  return totalXp >= threshold;
+}
+
 export function lookupLevelByXpToNext(xpToNext: number, totalXp: number | null = null): number | null {
   const denominatorLvl = profileXpBarDenominatorToLevel.get(xpToNext);
   if (denominatorLvl) {
