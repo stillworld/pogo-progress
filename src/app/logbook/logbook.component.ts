@@ -18,6 +18,7 @@ export class LogbookComponent implements OnInit, AfterViewInit {
   editData: any = {};
   isLoading = true; // Chart loading
   isTableLoading = false; // Pagination loading
+  isRefreshing = false; // Tab/sort swap — old rows stay dimmed until new data lands
   isInitialTableLoad = true; // Initial table load
   user$ = this.authService.user$;
   showUploadedDate: boolean = false;
@@ -26,6 +27,7 @@ export class LogbookComponent implements OnInit, AfterViewInit {
 
   sortField: 'created_at' | 'uploaded_at' = 'created_at';
   sortDirection: 'asc' | 'desc' = 'desc';
+  activeTab: 'screenshots' | 'stardust' = 'screenshots';
 
   page = 0;
   limit = 20;
@@ -89,6 +91,15 @@ export class LogbookComponent implements OnInit, AfterViewInit {
     this.fetchTableData(true);
   }
 
+  setTab(tab: 'screenshots' | 'stardust'): void {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    this.clearSelection();
+    this.cancelEdit();
+    this.editingCell = null;
+    this.fetchTableData(true);
+  }
+
   fetchChartData(): void {
     this.isLoading = true;
     this.http.get<any[]>(`${getApiUrl()}/get-chart-data`).subscribe({
@@ -107,13 +118,16 @@ export class LogbookComponent implements OnInit, AfterViewInit {
   fetchTableData(reset = false): void {
     if (reset) {
       this.page = 0;
-      this.stats = [];
       this.hasMoreData = true;
+      // Keep existing rows rendered (dimmed) during the swap so the table
+      // doesn't collapse to zero height and yank the scroll position.
+      if (this.stats.length > 0) this.isRefreshing = true;
     }
     if (!this.hasMoreData || this.isTableLoading) return;
-    
+
     this.isTableLoading = true;
-    const url = `${getApiUrl()}/get-data?limit=${this.limit}&offset=${this.page * this.limit}&sortField=${this.sortField}&sortDir=${this.sortDirection}`;
+    const type = this.activeTab === 'stardust' ? 'stardust' : 'stats';
+    const url = `${getApiUrl()}/get-data?limit=${this.limit}&offset=${this.page * this.limit}&sortField=${this.sortField}&sortDir=${this.sortDirection}&type=${type}`;
     this.http.get<any[]>(url).subscribe({
       next: (data) => {
         if (data.length < this.limit) {
@@ -122,11 +136,13 @@ export class LogbookComponent implements OnInit, AfterViewInit {
         this.stats = reset ? data : [...this.stats, ...data];
         this.page++;
         this.isTableLoading = false;
+        this.isRefreshing = false;
         this.isInitialTableLoad = false;
       },
       error: (err) => {
         console.error('[Logbook] Failed to fetch table data:', err);
         this.isTableLoading = false;
+        this.isRefreshing = false;
         this.isInitialTableLoad = false;
       }
     });
@@ -241,6 +257,7 @@ export class LogbookComponent implements OnInit, AfterViewInit {
     if (this.editData.distance_walked !== null) this.editData.distance_walked = Math.max(0, Math.min(1000000, this.editData.distance_walked));
     if (this.editData.caught !== null) this.editData.caught = Math.max(0, Math.min(99999999, this.editData.caught));
     if (this.editData.stop_visited !== null) this.editData.stop_visited = Math.max(0, Math.min(99999999, this.editData.stop_visited));
+    if (this.editData.stardust != null) this.editData.stardust = Math.max(0, Math.min(99999999999, this.editData.stardust));
 
     const payload = {
       username: this.editData.username,
@@ -249,6 +266,7 @@ export class LogbookComponent implements OnInit, AfterViewInit {
       caught: this.editData.caught,
       stopVisited: this.editData.stop_visited,
       totalXp: this.editData.total_xp,
+      stardust: this.editData.stardust,
       entryName: this.editData.entry_name
     };
 
@@ -288,14 +306,14 @@ export class LogbookComponent implements OnInit, AfterViewInit {
       parsedValue = parseFloat(value);
       if (isNaN(parsedValue)) parsedValue = null;
       else parsedValue = Math.max(0, Math.min(1000000, parsedValue));
-    } else if (['level', 'total_xp', 'caught', 'stop_visited'].includes(field)) {
+    } else if (['level', 'total_xp', 'caught', 'stop_visited', 'stardust'].includes(field)) {
       parsedValue = parseInt(value, 10);
       if (isNaN(parsedValue)) parsedValue = null;
       else {
         if (field === 'level') parsedValue = Math.max(1, Math.min(80, parsedValue));
         else if (field === 'total_xp') parsedValue = Math.max(0, Math.min(2000000000, parsedValue));
-        else if (field === 'caught') parsedValue = Math.max(0, Math.min(99999999, parsedValue));
-        else if (field === 'stop_visited') parsedValue = Math.max(0, Math.min(99999999, parsedValue));
+        else if (field === 'stardust') parsedValue = Math.max(0, Math.min(99999999999, parsedValue));
+        else parsedValue = Math.max(0, Math.min(99999999, parsedValue));
       }
     }
 
@@ -314,6 +332,7 @@ export class LogbookComponent implements OnInit, AfterViewInit {
       caught: row.caught,
       stopVisited: row.stop_visited,
       totalXp: row.total_xp,
+      stardust: row.stardust,
       entryName: row.entry_name
     };
 
@@ -438,10 +457,6 @@ export class LogbookComponent implements OnInit, AfterViewInit {
         this.closeDeleteDialog();
       }
     }
-  }
-
-  isStardustEntry(row: any): boolean {
-    return row && row.stardust != null && row.level == null && (row.total_xp == null || row.total_xp === 0);
   }
 
   formatDate(dateStr: string): string {

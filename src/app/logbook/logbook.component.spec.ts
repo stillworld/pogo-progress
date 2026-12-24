@@ -38,7 +38,7 @@ describe('LogbookComponent', () => {
     fixture.detectChanges();
     const chartReq = httpMock.expectOne(`${getApiUrl()}/get-chart-data`);
     chartReq.flush([]);
-    const req = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc`);
+    const req = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stats`);
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 1, username: 'TestUser', level: 40 }]);
   });
@@ -89,7 +89,7 @@ describe('LogbookComponent', () => {
     // It should fetch data again after save
     const chartReqSave = httpMock.expectOne(`${getApiUrl()}/get-chart-data`);
     chartReqSave.flush([]);
-    const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc`);
+    const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stats`);
     getReq.flush([]);
 
     expect(component.editingRowId).toBeNull();
@@ -116,7 +116,7 @@ describe('LogbookComponent', () => {
     // It should fetch data again after delete
     const chartReqDel = httpMock.expectOne(`${getApiUrl()}/get-chart-data`);
     chartReqDel.flush([]);
-    const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc`);
+    const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stats`);
     getReq.flush([]);
 
     expect(component.pendingDeleteId).toBeNull();
@@ -307,7 +307,7 @@ describe('LogbookComponent', () => {
       // Drain the follow-up GET
       const chartReqDel2 = httpMock.expectOne(`${getApiUrl()}/get-chart-data`);
       chartReqDel2.flush([]);
-      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc`);
+      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stats`);
       getReq.flush([]);
 
       expect(mockToastService.show).not.toHaveBeenCalled();
@@ -351,7 +351,7 @@ describe('LogbookComponent', () => {
       putReq.flush({ success: true });
       const chartReqEdit = httpMock.expectOne(`${getApiUrl()}/get-chart-data`);
       chartReqEdit.flush([]);
-      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc`);
+      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stats`);
       getReq.flush([]);
 
       // Inline cell must be gone regardless
@@ -413,6 +413,56 @@ describe('LogbookComponent', () => {
 
       expect(component.pendingDeleteId).toBeNull();
       expect(mockDialogEl.close).toHaveBeenCalled();
+    });
+  });
+
+  describe('tab switching', () => {
+    it('should fetch stardust-only entries when switching to the stardust tab', () => {
+      component.setTab('stardust');
+
+      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stardust`);
+      getReq.flush([{ id: 5, username: 'TestUser', stardust: 4000000 }]);
+
+      expect(component.activeTab).toBe('stardust');
+      expect(component.stats[0].stardust).toBe(4000000);
+    });
+
+    it('should not refetch when selecting the already-active tab', () => {
+      component.setTab('screenshots');
+      httpMock.expectNone((req) => req.url.includes('/get-data'));
+    });
+
+    it('should keep existing rows rendered while the new tab data loads', () => {
+      expect(component.stats.length).toBe(1); // from beforeEach flush
+
+      component.setTab('stardust');
+
+      // Old rows must stay put until the response arrives so the table
+      // doesn't collapse and yank the scroll position.
+      expect(component.stats.length).toBe(1);
+      expect(component.isRefreshing).toBeTrue();
+
+      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stardust`);
+      getReq.flush([{ id: 5, username: 'TestUser', stardust: 4000000 }]);
+
+      expect(component.stats.length).toBe(1);
+      expect(component.stats[0].id).toBe(5);
+      expect(component.isRefreshing).toBeFalse();
+    });
+
+    it('should clear selection and editing state on tab switch', () => {
+      component.toggleSelection(1);
+      component.editingRowId = 9;
+      component.editingCell = { id: 9, field: 'level' };
+
+      component.setTab('stardust');
+
+      const getReq = httpMock.expectOne(`${getApiUrl()}/get-data?limit=20&offset=0&sortField=created_at&sortDir=desc&type=stardust`);
+      getReq.flush([]);
+
+      expect(component.selectedEntryIds.size).toBe(0);
+      expect(component.editingRowId).toBeNull();
+      expect(component.editingCell).toBeNull();
     });
   });
 });

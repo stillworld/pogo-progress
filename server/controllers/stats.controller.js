@@ -155,21 +155,21 @@ exports.deleteData = async (req, res) => {
 
 exports.getData = async (req, res) => {
   try {
-    const { limit, offset, sortField, sortDir } = req.query;
+    const { limit, offset, sortField, sortDir, type } = req.query;
 
     if (!req.user) {
       if (process.env.DISABLE_RATE_LIMIT === 'true') {
-        const rows = await statsRepository.getPaginatedStatsByUsername('Stillworld', limit, offset, sortField, sortDir);
+        const rows = await statsRepository.getPaginatedStatsByUsername('Stillworld', limit, offset, sortField, sortDir, type);
         return res.json(rows);
       }
       return res.json([]);
     }
-    
-    const cacheKey = `getData_${req.user.googleId}_${limit}_${offset}_${sortField}_${sortDir}`;
+
+    const cacheKey = `getData_${req.user.googleId}_${limit}_${offset}_${sortField}_${sortDir}_${type || 'all'}`;
     const cached = cache.get(cacheKey);
     if (cached) return res.json(cached);
 
-    const rows = await statsRepository.getPaginatedStatsByGoogleId(req.user.googleId, limit, offset, sortField, sortDir);
+    const rows = await statsRepository.getPaginatedStatsByGoogleId(req.user.googleId, limit, offset, sortField, sortDir, type);
     cache.set(cacheKey, rows);
     res.json(rows);
   } catch (err) {
@@ -202,7 +202,7 @@ exports.getChartData = async (req, res) => {
 exports.getUserStats = async (req, res) => {
   try {
     const username = req.params.username;
-    const { limit, offset, sortField, sortDir } = req.query;
+    const { limit, offset, sortField, sortDir, type } = req.query;
     
     const userRows = await userRepository.findByUsername(username);
     if (userRows.length > 0) {
@@ -214,11 +214,11 @@ exports.getUserStats = async (req, res) => {
       }
     }
 
-    const cacheKey = `getUserStats_${username}_${req.user ? req.user.googleId : 'guest'}_${limit}_${offset}_${sortField}_${sortDir}`;
+    const cacheKey = `getUserStats_${username}_${req.user ? req.user.googleId : 'guest'}_${limit}_${offset}_${sortField}_${sortDir}_${type || 'all'}`;
     const cached = cache.get(cacheKey);
     if (cached) return res.json(cached);
 
-    const rows = await statsRepository.getPaginatedStatsByUsername(username, limit, offset, sortField, sortDir);
+    const rows = await statsRepository.getPaginatedStatsByUsername(username, limit, offset, sortField, sortDir, type);
     cache.set(cacheKey, rows);
     res.json(rows);
   } catch (err) {
