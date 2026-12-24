@@ -233,6 +233,83 @@ describe('ProfileOcrService', () => {
       expect(result.totalXp).toBe(164816022); // primary wins
     });
 
+    // Regression: a level derived from total XP (levelDerivedFromXp) is a
+    // guess — a scanned level from another pass is evidence and must win.
+    // Reproduces the level-79 profile saving as 50 because the focused-crop
+    // pass derived 50 from 352M XP and won the merge over the raw pass's 79.
+    it('prefers a scanned level from secondary over an XP-derived primary level', () => {
+      const primary = {
+        level: 50,
+        levelDerivedFromXp: true,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 352_280_170,
+        username: 'TestUser',
+      };
+      const secondary = {
+        level: 79,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 352_280_170,
+        username: 'TestUser',
+      };
+      const result = mergeStats(primary, secondary);
+      expect(result.level).toBe(79);
+      expect(result.levelDerivedFromXp).toBeFalsy();
+    });
+
+    it('keeps a scanned primary level over an XP-derived secondary level', () => {
+      const primary = {
+        level: 79,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 352_280_170,
+        username: 'TestUser',
+      };
+      const secondary = {
+        level: 50,
+        levelDerivedFromXp: true,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 352_280_170,
+        username: 'TestUser',
+      };
+      const result = mergeStats(primary, secondary);
+      expect(result.level).toBe(79);
+    });
+
+    it('keeps an XP-derived level when the secondary has no scanned level', () => {
+      const primary = {
+        level: 50,
+        levelDerivedFromXp: true,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 304_787_286,
+        username: 'TestUser',
+      };
+      const secondary = {
+        level: null,
+        distanceWalked: 100,
+        distanceUnit: 'km' as const,
+        pokemonCaught: 5000,
+        pokestopsVisited: 2000,
+        totalXp: 304_787_286,
+        username: 'TestUser',
+      };
+      const result = mergeStats(primary, secondary);
+      expect(result.level).toBe(50);
+    });
+
     it('should return null for totalXp when both sources have null totalXp', () => {
       const primary = {
         level: 40,

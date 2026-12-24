@@ -17,6 +17,8 @@ export interface ProfileStats {
   stardust?: number | null;
   username: string | null;
   entryName?: string | null;
+  /** True when level came from the total-XP fallback rather than OCR of the badge/XP bar. */
+  levelDerivedFromXp?: boolean;
 }
 
 export interface ProfileOcrResult {

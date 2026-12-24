@@ -170,9 +170,16 @@ export class ProfileOcrService {
     if (!primary && !secondary) return null;
     if (!primary) return secondary;
     if (!secondary) return primary;
+    // A level derived from total XP is a guess; a level OCR'd from the
+    // badge or XP bar in another pass is evidence and must win.
+    const primaryDerived = primary.level !== null && primary.levelDerivedFromXp === true;
+    const secondaryScanned = secondary.level !== null && secondary.levelDerivedFromXp !== true;
+    const levelFromSecondary = (primaryDerived && secondaryScanned) || (primary.level === null && secondary.level !== null);
+    const level = levelFromSecondary ? secondary.level : primary.level;
+
     const mergedStats: ProfileStats = {
       ...primary,
-      level: primary.level ?? secondary.level,
+      level,
       distanceWalked: primary.distanceWalked ?? secondary.distanceWalked,
       distanceUnit: primary.distanceUnit ?? secondary.distanceUnit,
       pokemonCaught: primary.pokemonCaught ?? secondary.pokemonCaught,
@@ -182,6 +189,13 @@ export class ProfileOcrService {
         ? (primary.username.length >= secondary.username.length ? primary.username : secondary.username)
         : (primary.username ?? secondary.username),
     };
+
+    const chosenDerived = levelFromSecondary ? secondary.levelDerivedFromXp : primary.levelDerivedFromXp;
+    if (chosenDerived) {
+      mergedStats.levelDerivedFromXp = true;
+    } else {
+      delete mergedStats.levelDerivedFromXp;
+    }
 
     if (primary.stardust !== undefined || secondary.stardust !== undefined) {
       const pDust = primary.stardust;

@@ -827,4 +827,45 @@ Total xp: 10,000,000
     expect(result).toBeTruthy();
     expect(result?.level).toBeNull();
   });
+
+  // Regression: garbled badge crops around a clean XP bar
+  // ("LEVEL 164,927,170/ 16,000,000" — 16M is level 79's XP-to-next).
+  it('reads level 79 from a clean XP bar among garbled level crops', () => {
+    const text = `
+Stillworld
+& Mega Malamar
+79 —
+1 CNC ALZAONT A INT 14272 (
+INS [i
+79 CL
+1 ENE A ZLZLA ONT AINN/ 1/7 1
+79 c—t >
+LEVEL 164,927,170/ 16,000,000 1/4
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 28,382.7 km
+Pokémon Caught 309,681
+Pokéstops Visited: 183,831
+Total XP: 352,280,170
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBe(79);
+    expect(result?.levelDerivedFromXp).toBeFalsy();
+  });
+
+  it('flags the level as derived when it comes from total XP', () => {
+    const text = `
+Stillworld
+Yl
+LEVEL
+TOTAL ACTIVITY
+Distance Walked 25,819.9 km
+Total xp: 304,787,286
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBe(50);
+    expect(result?.levelDerivedFromXp).toBeTrue();
+  });
 });
