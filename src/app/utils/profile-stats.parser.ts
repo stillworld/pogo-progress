@@ -36,15 +36,19 @@ function parseLevelCandidate(raw: string): number | null {
 
 function parseLevelFromXpBar(text: string, totalXp: number | null): number | null {
   // Matches "LEVEL" or OCR variations like "UVEL", followed by the current XP, a slash or space, and the XP to next.
-  const match = text.match(/(?:level|uvel|wvel|l.?evel)[^\n]*?([\d,.]+)\s*(?:\/|\s)\s*([\d,.]+)/i);
-  if (!match) {
-    return null;
+  // Try every match — a garbled first LEVEL line must not hide a clean XP bar later in the text.
+  const pattern = /(?:level|uvel|wvel|l.?evel)[^\n]*?([\d,.]+)\s*(?:\/|\s)\s*([\d,.]+)/gi;
+  for (const match of text.matchAll(pattern)) {
+    const xpToNext = parseInteger(match[2]);
+    if (Number.isNaN(xpToNext)) {
+      continue;
+    }
+    const level = lookupLevelByXpToNext(xpToNext, totalXp);
+    if (level !== null) {
+      return level;
+    }
   }
-  const xpToNext = parseInteger(match[2]);
-  if (Number.isNaN(xpToNext)) {
-    return null;
-  }
-  return lookupLevelByXpToNext(xpToNext, totalXp);
+  return null;
 }
 
 function cleanUsername(candidate: string): string {

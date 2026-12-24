@@ -63,7 +63,9 @@ const xpCandidates = new Map<number, { level: number; cumulativeXp: number }[]>(
 function buildCumulativeXp(table: readonly number[]) {
   const cumulative = [0];
   let sum = 0;
-  for (let i = 1; i < table.length; i++) {
+  // One entry past the table end so cumulative[table.length] is the XP
+  // required to reach the max level.
+  for (let i = 1; i <= table.length; i++) {
     sum += table[i - 1];
     cumulative.push(sum);
   }
@@ -137,11 +139,20 @@ export function lookupLevelByTotalXp(totalXp: number): number | null {
 }
 
 /**
- * Whether a level read is impossibly low for the given total XP.
- * Rejects only when totalXp exceeds the NEXT level's cumulative requirement
- * under every supported curve, so legacy-era screenshots stay valid.
+ * Whether a level read is impossible for the given total XP.
+ *
+ * Levels 1-40 auto-advance on XP, so a claimed level is impossible when
+ * totalXp already exceeds the NEXT level's cumulative requirement (under
+ * every supported curve, so legacy-era screenshots stay valid).
+ *
+ * Levels 41+ are task-gated and the old level-50 cap let XP bank far past
+ * the next requirement, so surplus XP cannot disprove a read. Only XP that
+ * can't even reach the claimed level is impossible.
  */
 export function isLevelImpossibleForXp(level: number, totalXp: number): boolean {
+  if (level > 40) {
+    return totalXp < (modernCumulative[level] ?? Infinity);
+  }
   const threshold = Math.max(
     modernCumulative[level + 1] ?? Infinity,
     legacyCumulative[level + 1] ?? Infinity,

@@ -767,4 +767,64 @@ Total xp: 1,500,000
     expect(result).toBeTruthy();
     expect(result?.level).toBeNull();
   });
+
+  // Regression: a garbled first LEVEL line ("178 742 294/ 15") previously
+  // consumed the single XP-bar match and hid the clean 15,000,000 denominator
+  // (level 78's XP-to-next) later in the text.
+  it('skips a garbled LEVEL line and derives level 78 from a later XP bar', () => {
+    const text = `
+Stillworld
+& Brasov 100
+78 ——
+LEVEL 178 749 294/ 15 (
+LEVEL 175,742,294/ 15,000,000 2/4
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 28,065.6 km
+Pokémon Caught 305,797
+Pokéstops Visited: 181,557
+Total XP: 348,095,294
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBe(78);
+    expect(result?.pokemonCaught).toBe(305797);
+  });
+
+  // Regression: level 78 was rejected as "impossible" for 348M XP because the
+  // check assumed XP auto-levels. Levels 41+ are task-gated and banked XP
+  // (including old level-50-cap era screenshots) is normal, so a high level
+  // with surplus XP is valid.
+  it('accepts a level above 40 when banked XP exceeds the next requirement', () => {
+    const text = `
+Stillworld
+& Brasov 100
+78
+LEVEL
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 28,065.6 km
+Pokémon Caught 305,797
+Pokéstops Visited: 181,557
+Total XP: 348,095,294
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBe(78);
+  });
+
+  it('rejects a level above 40 that the total XP cannot reach', () => {
+    const text = `
+Stillworld
+70
+LEVEL
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 100.0 km
+Total xp: 10,000,000
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBeNull();
+  });
 });
