@@ -249,25 +249,29 @@ function parseLevelNearKeyword(text: string): number | null {
   return null;
 }
 
-function parseLevel(text: string, totalXp: number | null): number | null {
+function parseLevel(
+  text: string,
+  totalXp: number | null,
+): { level: number | null; derivedFromXp: boolean } {
   // The XP bar denominator is a highly specific huge number that perfectly maps to a level.
   // It is much more robust against OCR noise than random 1-3 digit numbers floating near 'LEVEL'.
   const fromXpBar = parseLevelFromXpBar(text, totalXp);
   if (fromXpBar !== null) {
-    return fromXpBar;
+    return { level: fromXpBar, derivedFromXp: false };
   }
 
   const level = parseLevelNearKeyword(text);
   if (level !== null && (totalXp === null || !isLevelImpossibleForXp(level, totalXp))) {
-    return level;
+    return { level, derivedFromXp: false };
   }
 
   // The badge was unreadable or produced noise contradicted by the XP —
   // derive the level from total XP when it's in the unambiguous 40+ range.
+  // Flag it so mergeStats can prefer a scanned level from another pass.
   if (totalXp !== null) {
-    return lookupLevelByTotalXp(totalXp);
+    return { level: lookupLevelByTotalXp(totalXp), derivedFromXp: true };
   }
-  return null;
+  return { level: null, derivedFromXp: false };
 }
 
 function parseDistance(
@@ -655,7 +659,7 @@ export function parseProfileStats(text: string): ProfileStats | null {
   // Always attempt to parse the full set of profile fields first.
   const structuralActivityCounts = parseStructuralActivityCounts(text);
   const totalXp = parseTotalXp(text);
-  const level = parseLevel(text, totalXp);
+  const { level, derivedFromXp } = parseLevel(text, totalXp);
   const distance = parseDistance(text);
   const pokemonCaught = parsePokemonCaught(text) ?? structuralActivityCounts.pokemonCaught;
   const pokestopsVisited = parsePokestopsVisited(text) ?? structuralActivityCounts.pokestopsVisited;
@@ -698,6 +702,10 @@ export function parseProfileStats(text: string): ProfileStats | null {
     totalXp,
     username,
   };
+
+  if (derivedFromXp && level !== null) {
+    profileStats.levelDerivedFromXp = true;
+  }
 
   if (stardust !== null) {
     profileStats.stardust = stardust;

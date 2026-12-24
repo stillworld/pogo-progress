@@ -80,6 +80,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     stardust: false,
     username: false,
     entryName: false,
+    levelDerivedFromXp: false,
     createdAt: false,
   };
 
@@ -158,7 +159,8 @@ export class HomeComponent implements OnInit, OnDestroy {
         stardust: this.stats.stardust,
         entryName: this.stats.entryName,
         createdAt: this.screenshotDate ? this.screenshotDate.toISOString() : undefined,
-        uploadedAt: new Date().toISOString() // Bug 3: record actual upload timestamp
+        uploadedAt: new Date().toISOString(), // Bug 3: record actual upload timestamp
+        rawOcrText: this.rawOcrText || undefined,
       })
       .subscribe({
         next: (res) => {
@@ -260,6 +262,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       stardust: false,
       username: false,
       entryName: false,
+      levelDerivedFromXp: false,
       createdAt: false,
     };
 
