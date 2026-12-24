@@ -106,6 +106,19 @@ const profileXpBarDenominatorToLevel = new Map<number, number>([
   [175_800_000, 49],
 ]);
 
+/**
+ * Whether a level read is impossibly low for the given total XP.
+ * Rejects only when totalXp exceeds the NEXT level's cumulative requirement
+ * under every supported curve, so legacy-era screenshots stay valid.
+ */
+export function isLevelImpossibleForXp(level: number, totalXp: number): boolean {
+  const threshold = Math.max(
+    modernCumulative[level + 1] ?? Infinity,
+    legacyCumulative[level + 1] ?? Infinity,
+  );
+  return totalXp >= threshold;
+}
+
 export function lookupLevelByXpToNext(xpToNext: number, totalXp: number | null = null): number | null {
   const denominatorLvl = profileXpBarDenominatorToLevel.get(xpToNext);
   if (denominatorLvl) {

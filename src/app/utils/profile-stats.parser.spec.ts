@@ -693,4 +693,41 @@ You walked 9.9 km this week!
     expect(result?.pokestopsVisited).toBe(165411);
     expect(result?.totalXp).toBe(304787286);
   });
+
+  // Regression: icon OCR noise "Yl" near LEVEL collapsed to level 1 via
+  // the letter-substitution path ("l" -> "1").
+  it('does not read level 1 from OCR icon noise near LEVEL', () => {
+    const text = `
+Stillworld
+Yl
+LEVEL
+© @
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 25,819.9 km
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBeNull();
+  });
+
+  // Regression: a plausible-looking garbage level must still be rejected
+  // when the parsed total XP proves it impossible (304M XP can't be level 5).
+  it('rejects a noise-derived level when total XP proves it impossible', () => {
+    const text = `
+Stillworld
+5 \ Vv
+LEVEL
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 25,819.9 km
+Pokémon Caught 275,329
+Pokéstops Visited: 165,411
+Total xp: 304,787,286
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBeNull();
+    expect(result?.pokemonCaught).toBe(275329);
+  });
 });

@@ -1,5 +1,5 @@
 import { DistanceUnit, ProfileStats } from '../models/profile-stats';
-import { lookupLevelByXpToNext } from './trainer-level-xp';
+import { lookupLevelByXpToNext, isLevelImpossibleForXp } from './trainer-level-xp';
 
 const MIN_TRAINER_LEVEL = 1;
 const MAX_TRAINER_LEVEL = 80;
@@ -138,9 +138,12 @@ function cleanDigitCandidate(raw: string): number | null {
       .replace(/Z/g, '2')
       .replace(/G/g, '6')
       .replace(/I|L|T/g, '1');
-    
+
     const subDigits = substituted.replace(/[^0-9]/g, '');
-    if (subDigits.length >= 1 && subDigits.length <= 3) {
+    // Trust a substituted guess only when every character mapped to a digit
+    // and it yields a multi-digit level — icon noise like "Yl" or "TE"
+    // must not collapse to a 1-digit level.
+    if (subDigits.length === cleaned.length && subDigits.length >= 2 && subDigits.length <= 3) {
       const level = parseInt(subDigits, 10);
       if (isValidTrainerLevel(level)) {
         return level;
@@ -250,7 +253,12 @@ function parseLevel(text: string, totalXp: number | null): number | null {
     return fromXpBar;
   }
 
-  return parseLevelNearKeyword(text);
+  const level = parseLevelNearKeyword(text);
+  // Reject a noise-derived level when the parsed total XP proves it impossible.
+  if (level !== null && totalXp !== null && isLevelImpossibleForXp(level, totalXp)) {
+    return null;
+  }
+  return level;
 }
 
 function parseDistance(
