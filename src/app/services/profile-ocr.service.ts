@@ -338,12 +338,17 @@ export class ProfileOcrService {
       rows.push(`Pokestops Visited ${integerValues[1].text}`);
       rows.push(`Total XP: ${integerValues[2].text}`);
     } else {
-      const activityCounts = integerValues.filter(({ value }) => value < 1_000_000);
-      const totalXp = integerValues.find(({ value }) => value >= 1_000_000) || integerValues[2];
+      // Positional labels are only safe when both count values survive OCR.
+      // A lone small value could be caught OR stops — guessing emits a
+      // mislabeled line that mergeStats then trusts over correct passes.
+      const smallCounts = integerValues.filter(({ value }) => value < 1_000_000);
+      const largeValues = integerValues.filter(({ value }) => value >= 1_000_000);
 
-      if (activityCounts[0]) rows.push(`Pokemon Caught ${activityCounts[0].text}`);
-      if (activityCounts[1]) rows.push(`Pokestops Visited ${activityCounts[1].text}`);
-      if (totalXp) rows.push(`Total XP: ${totalXp.text}`);
+      if (smallCounts.length === 2 && largeValues.length === 0) {
+        rows.push(`Pokemon Caught ${smallCounts[0].text}`);
+        rows.push(`Pokestops Visited ${smallCounts[1].text}`);
+      }
+      if (largeValues[0]) rows.push(`Total XP: ${largeValues[0].text}`);
     }
 
     return rows.join('\n');

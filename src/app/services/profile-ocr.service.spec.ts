@@ -431,6 +431,33 @@ describe('ProfileOcrService', () => {
       expect(result).toContain('Distance Walked 100 km');
       expect(result).toContain('Total XP: 15,000,000');
     });
+
+    // Regression: a missing caught value shifted stops into the caught slot,
+    // emitting "Pokemon Caught 165,411" for a user whose real caught was 275,329.
+    it('should not emit a positional caught label when only one count value survives', () => {
+      const text = `
+        25,819.9 km
+        165,411
+        304,787,286
+      `;
+      const result = (service as any).buildActivityTextFromOrderedValues(text);
+      expect(result).toContain('Distance Walked 25,819.9 km');
+      expect(result).not.toContain('Pokemon Caught');
+      expect(result).not.toContain('Pokestops Visited');
+      expect(result).toContain('Total XP: 304,787,286');
+    });
+
+    it('should still emit caught and stops when exactly those two values are present', () => {
+      const text = `
+        100 km
+        275,329
+        165,411
+      `;
+      const result = (service as any).buildActivityTextFromOrderedValues(text);
+      expect(result).toContain('Pokemon Caught 275,329');
+      expect(result).toContain('Pokestops Visited 165,411');
+      expect(result).not.toContain('Total XP');
+    });
   });
 
   describe('Canvas and Image Utilities', () => {
