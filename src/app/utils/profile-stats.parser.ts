@@ -1,5 +1,5 @@
 import { DistanceUnit, ProfileStats } from '../models/profile-stats';
-import { lookupLevelByXpToNext, isLevelImpossibleForXp } from './trainer-level-xp';
+import { lookupLevelByXpToNext, lookupLevelByTotalXp, isLevelImpossibleForXp } from './trainer-level-xp';
 
 const MIN_TRAINER_LEVEL = 1;
 const MAX_TRAINER_LEVEL = 80;
@@ -254,11 +254,16 @@ function parseLevel(text: string, totalXp: number | null): number | null {
   }
 
   const level = parseLevelNearKeyword(text);
-  // Reject a noise-derived level when the parsed total XP proves it impossible.
-  if (level !== null && totalXp !== null && isLevelImpossibleForXp(level, totalXp)) {
-    return null;
+  if (level !== null && (totalXp === null || !isLevelImpossibleForXp(level, totalXp))) {
+    return level;
   }
-  return level;
+
+  // The badge was unreadable or produced noise contradicted by the XP —
+  // derive the level from total XP when it's in the unambiguous 40+ range.
+  if (totalXp !== null) {
+    return lookupLevelByTotalXp(totalXp);
+  }
+  return null;
 }
 
 function parseDistance(

@@ -711,9 +711,10 @@ Distance Walked 25,819.9 km
     expect(result?.level).toBeNull();
   });
 
-  // Regression: a plausible-looking garbage level must still be rejected
-  // when the parsed total XP proves it impossible (304M XP can't be level 5).
-  it('rejects a noise-derived level when total XP proves it impossible', () => {
+  // Regression: a plausible-looking garbage level must be rejected when the
+  // parsed total XP proves it impossible — and the real level derived from XP
+  // instead (304M XP is unambiguously level 50).
+  it('derives level 50 from total XP when the badge OCRs as noise', () => {
     const text = `
 Stillworld
 5 \ Vv
@@ -727,7 +728,43 @@ Total xp: 304,787,286
     `;
     const result = parseProfileStats(text);
     expect(result).toBeTruthy();
-    expect(result?.level).toBeNull();
+    expect(result?.level).toBe(50);
     expect(result?.pokemonCaught).toBe(275329);
+  });
+
+  // Regression: OCR noise like "Yl" near LEVEL previously collapsed to
+  // level 1 — now the level is derived from total XP instead.
+  it('recovers level 50 from a fully garbled level region', () => {
+    const text = `
+Stillworld
+Yl
+5 \ Vv
+LEVEL
+© @
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 25,819.9 km
+Pokémon Caught 275,329
+Pokéstops Visited: 165,411
+Total xp: 304,787,286
+Start Date: 7/6/2016
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBe(50);
+  });
+
+  it('does not derive a level for low-XP screenshots below the 40+ table', () => {
+    const text = `
+Stillworld
+Yl
+LEVEL
+TOTAL ACTIVITY
+Distance Walked 100.0 km
+Total xp: 1,500,000
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.level).toBeNull();
   });
 });
