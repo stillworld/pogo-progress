@@ -667,4 +667,30 @@ CANDY CANDY XL
     expect(result).toBeTruthy();
     expect(result?.stardust).toBe(4174260);
   });
+
+  // Regression: OCR garbled the "Pokémon Caught" label+value entirely.
+  // The structural fallback must NOT slide the PokéStops value into
+  // pokemonCaught — a null lets cleaner OCR passes win the merge.
+  it('does not attribute pokestops value to caught when caught is unreadable', () => {
+    const text = `
+Stillworld
+50
+LEVEL
+BUDDY SCRAPBOOK JOURNAL STYLE
+TOTAL ACTIVITY
+Distance Walked 25,819.9 km
+Dal/lédman Cartcht TE 219%0
+Pokéstops Visited: 165,411
+Total xp: 304,787,286
+Start Date: 7/6/2016
+WEEKLY PROGRESS
+10/6/2025-10/13/2025
+You walked 9.9 km this week!
+    `;
+    const result = parseProfileStats(text);
+    expect(result).toBeTruthy();
+    expect(result?.pokemonCaught).toBeNull();
+    expect(result?.pokestopsVisited).toBe(165411);
+    expect(result?.totalXp).toBe(304787286);
+  });
 });

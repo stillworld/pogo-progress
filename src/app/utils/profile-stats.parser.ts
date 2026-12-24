@@ -373,8 +373,15 @@ function parseStructuralActivityCounts(text: string): {
     return { pokemonCaught: null, pokestopsVisited: null };
   }
 
+  // Limit the structural guess to the Total Activity section — dates and
+  // counts elsewhere (weekly progress, XP bar) would pollute the candidates.
+  const sectionStart = text.search(/total\s*activity|distance\s*walked/i);
+  let scoped = sectionStart >= 0 ? text.slice(sectionStart) : text;
+  const sectionEnd = scoped.search(/weekly\s*progress|start\s*date/i);
+  if (sectionEnd >= 0) scoped = scoped.slice(0, sectionEnd);
+
   const counts = new Map<number, number>();
-  const lines = text.split(/\r?\n/);
+  const lines = scoped.split(/\r?\n/);
 
   for (const line of lines) {
     if (
@@ -400,6 +407,12 @@ function parseStructuralActivityCounts(text: string): {
   const candidates = [...counts.entries()]
     .map(([value, frequency]) => ({ value, frequency }))
     .sort((a, b) => b.value - a.value);
+
+  // A lone anonymous number can't be attributed — it might be stops
+  // mislabeled as caught. Leave both null so other OCR passes can win.
+  if (candidates.length < 2) {
+    return { pokemonCaught: null, pokestopsVisited: null };
+  }
 
   const pokemonCaught = candidates[0]?.value ?? null;
   const pokestopsVisited = candidates
