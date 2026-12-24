@@ -1,8 +1,18 @@
 const db = require('../db');
 
+// Mirrors LogbookComponent.isStardustEntry: a stardust-only log carries a
+// stardust value but no level or XP from a full stats screenshot.
+const STARDUST_ONLY = 'stardust IS NOT NULL AND level IS NULL AND (total_xp IS NULL OR total_xp = 0)';
+
 class StatsRepository {
   _buildPlaceholders(arr) {
     return arr.map(() => '?').join(',');
+  }
+
+  _typeCondition(type) {
+    if (type === 'stardust') return ` AND (${STARDUST_ONLY})`;
+    if (type === 'stats') return ` AND NOT (${STARDUST_ONLY})`;
+    return '';
   }
 
   _mapUserData(userRows, rows) {
@@ -93,12 +103,13 @@ class StatsRepository {
     return this._mapUserData(userRows, rows);
   }
 
-  async getPaginatedStatsByGoogleId(googleId, limit, offset, sortField = 'created_at', sortDir = 'desc') {
+  async getPaginatedStatsByGoogleId(googleId, limit, offset, sortField = 'created_at', sortDir = 'desc', type = null) {
     const allowedSortFields = ['created_at', 'uploaded_at'];
     const actualSortField = allowedSortFields.includes(sortField) ? sortField : 'created_at';
     const actualSortDir = (sortDir || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
     const parsedLimit = parseInt(limit, 10) || 50;
     const parsedOffset = parseInt(offset, 10) || 0;
+    const typeCondition = this._typeCondition(type);
 
     const [userRows] = await db.execute('SELECT username, google_id, default_unit FROM users WHERE google_id = ? AND is_deleted = 0', [googleId]);
     if (userRows.length === 0) return [];
@@ -106,7 +117,7 @@ class StatsRepository {
     const usernames = userRows.map(u => u.username);
     const placeholders = this._buildPlaceholders(usernames);
 
-    const [rows] = await db.execute(`SELECT stats.* FROM stats WHERE username IN (${placeholders}) AND is_deleted = 0 ORDER BY ${actualSortField} ${actualSortDir} LIMIT ${parsedLimit} OFFSET ${parsedOffset}`, usernames);
+    const [rows] = await db.execute(`SELECT stats.* FROM stats WHERE username IN (${placeholders}) AND is_deleted = 0${typeCondition} ORDER BY ${actualSortField} ${actualSortDir} LIMIT ${parsedLimit} OFFSET ${parsedOffset}`, usernames);
     return this._mapUserData(userRows, rows);
   }
 
@@ -115,14 +126,15 @@ class StatsRepository {
     return rows;
   }
 
-  async getPaginatedStatsByUsername(username, limit, offset, sortField = 'created_at', sortDir = 'desc') {
+  async getPaginatedStatsByUsername(username, limit, offset, sortField = 'created_at', sortDir = 'desc', type = null) {
     const allowedSortFields = ['created_at', 'uploaded_at'];
     const actualSortField = allowedSortFields.includes(sortField) ? sortField : 'created_at';
     const actualSortDir = (sortDir || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
     const parsedLimit = parseInt(limit, 10) || 50;
     const parsedOffset = parseInt(offset, 10) || 0;
+    const typeCondition = this._typeCondition(type);
 
-    const [rows] = await db.execute(`SELECT id, username, level, distance_walked, caught, stop_visited, total_xp, stardust, entry_name, created_at, uploaded_at FROM stats WHERE username = ? AND is_deleted = 0 ORDER BY ${actualSortField} ${actualSortDir} LIMIT ${parsedLimit} OFFSET ${parsedOffset}`, [username]);
+    const [rows] = await db.execute(`SELECT id, username, level, distance_walked, caught, stop_visited, total_xp, stardust, entry_name, created_at, uploaded_at FROM stats WHERE username = ? AND is_deleted = 0${typeCondition} ORDER BY ${actualSortField} ${actualSortDir} LIMIT ${parsedLimit} OFFSET ${parsedOffset}`, [username]);
     return rows;
   }
 

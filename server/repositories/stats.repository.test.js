@@ -225,6 +225,30 @@ describe('StatsRepository', () => {
       expect(result).toEqual([]);
       expect(db.execute).toHaveBeenCalledTimes(1);
     });
+
+    it('should filter to stardust-only entries when type is stardust', async () => {
+      const mockUserRows = [{ username: 'testuser', google_id: 'google123', default_unit: 'km' }];
+      db.execute
+        .mockResolvedValueOnce([mockUserRows])
+        .mockResolvedValueOnce([[]]);
+
+      await statsRepository.getPaginatedStatsByGoogleId('google123', 10, 0, 'created_at', 'desc', 'stardust');
+
+      const [sql] = db.execute.mock.calls[1];
+      expect(sql).toContain('AND (stardust IS NOT NULL AND level IS NULL AND (total_xp IS NULL OR total_xp = 0))');
+    });
+
+    it('should exclude stardust-only entries when type is stats', async () => {
+      const mockUserRows = [{ username: 'testuser', google_id: 'google123', default_unit: 'km' }];
+      db.execute
+        .mockResolvedValueOnce([mockUserRows])
+        .mockResolvedValueOnce([[]]);
+
+      await statsRepository.getPaginatedStatsByGoogleId('google123', 10, 0, 'created_at', 'desc', 'stats');
+
+      const [sql] = db.execute.mock.calls[1];
+      expect(sql).toContain('AND NOT (stardust IS NOT NULL AND level IS NULL AND (total_xp IS NULL OR total_xp = 0))');
+    });
   });
 
   describe('getPaginatedStatsByUsername', () => {
@@ -239,6 +263,15 @@ describe('StatsRepository', () => {
         ['testuser']
       );
       expect(result).toEqual(mockRows);
+    });
+
+    it('should apply the stardust-only filter when type is stardust', async () => {
+      db.execute.mockResolvedValue([[]]);
+
+      await statsRepository.getPaginatedStatsByUsername('testuser', 10, 0, 'created_at', 'desc', 'stardust');
+
+      const [sql] = db.execute.mock.calls[0];
+      expect(sql).toContain('AND (stardust IS NOT NULL AND level IS NULL AND (total_xp IS NULL OR total_xp = 0))');
     });
   });
 

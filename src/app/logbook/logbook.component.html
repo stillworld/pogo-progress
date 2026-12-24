@@ -45,11 +45,19 @@
   </div>
 
   <div class="table-responsive" *ngIf="!isInitialTableLoad">
-    <div class="table-controls">
-      <label class="toggle-label">
-        <input type="checkbox" [(ngModel)]="showUploadedDate"> 
-        Show Uploaded Date
-      </label>
+    <div class="table-toolbar">
+      <div class="logbook-tabs" role="tablist">
+        <button class="logbook-tab" role="tab" [class.active]="activeTab === 'screenshots'"
+          [attr.aria-selected]="activeTab === 'screenshots'" (click)="setTab('screenshots')">Screenshots</button>
+        <button class="logbook-tab" role="tab" [class.active]="activeTab === 'stardust'"
+          [attr.aria-selected]="activeTab === 'stardust'" (click)="setTab('stardust')">Stardust</button>
+      </div>
+      <div class="table-controls">
+        <label class="toggle-label">
+          <input type="checkbox" [(ngModel)]="showUploadedDate">
+          Show Uploaded Date
+        </label>
+      </div>
     </div>
     <table class="logbook-table">
       <thead>
@@ -68,16 +76,16 @@
             </span>
           </th>
           <th>Label</th>
-          <th>Level</th>
-          <th>Total XP</th>
-          <th>Distance</th>
-          <th>Caught</th>
-          <th>PokéStops</th>
-          <th>Stardust</th>
+          <th *ngIf="activeTab === 'screenshots'">Level</th>
+          <th *ngIf="activeTab === 'screenshots'">Total XP</th>
+          <th *ngIf="activeTab === 'screenshots'">Distance</th>
+          <th *ngIf="activeTab === 'screenshots'">Caught</th>
+          <th *ngIf="activeTab === 'screenshots'">PokéStops</th>
+          <th *ngIf="activeTab === 'stardust'">Stardust</th>
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody [class.refreshing]="isRefreshing">
         <tr *ngFor="let row of stats" [class.editing-row]="editingRowId === row.id">
           <!-- View Mode -->
           <ng-container *ngIf="editingRowId !== row.id">
@@ -95,27 +103,27 @@
               <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'entry_name')">{{ row.entry_name || '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'entry_name'" type="text" maxlength="30" [value]="row.entry_name || ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'entry_name', inlineInput.value)" (click)="$event.stopPropagation()" class="inline-edit-input" />
             </td>
-            <td data-label="Level" class="editable-cell" (click)="startInlineEdit(row, 'level', $event)">
-              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'level')">{{ !isStardustEntry(row) && row.level ? row.level : '—' }}</span>
+            <td data-label="Level" class="editable-cell" *ngIf="activeTab === 'screenshots'" (click)="startInlineEdit(row, 'level', $event)">
+              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'level')">{{ row.level ? row.level : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'level'" type="number" min="1" max="80" [value]="row.level || ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'level', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event)" class="inline-edit-input" />
             </td>
-            <td data-label="Total XP" class="editable-cell" (click)="startInlineEdit(row, 'total_xp', $event)">
-              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'total_xp')">{{ !isStardustEntry(row) && row.total_xp ? row.total_xp.toLocaleString() : '—' }}</span>
+            <td data-label="Total XP" class="editable-cell" *ngIf="activeTab === 'screenshots'" (click)="startInlineEdit(row, 'total_xp', $event)">
+              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'total_xp')">{{ row.total_xp ? row.total_xp.toLocaleString() : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'total_xp'" type="number" min="0" max="2000000000" [value]="row.total_xp || ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'total_xp', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event)" class="inline-edit-input" />
             </td>
-            <td data-label="Distance" class="editable-cell" (click)="startInlineEdit(row, 'distance_walked', $event)">
-              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'distance_walked')">{{ !isStardustEntry(row) && row.distance_walked !== null ? getDisplayDistance(row.distance_walked, row.default_unit) : '—' }}</span>
+            <td data-label="Distance" class="editable-cell" *ngIf="activeTab === 'screenshots'" (click)="startInlineEdit(row, 'distance_walked', $event)">
+              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'distance_walked')">{{ row.distance_walked !== null ? getDisplayDistance(row.distance_walked, row.default_unit) : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'distance_walked'" type="number" min="0" max="1000000" step="0.1" [value]="row.distance_walked !== null ? row.distance_walked : ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'distance_walked', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event, true)" class="inline-edit-input" />
             </td>
-            <td data-label="Caught" class="editable-cell" (click)="startInlineEdit(row, 'caught', $event)">
-              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'caught')">{{ !isStardustEntry(row) && row.caught !== null ? row.caught.toLocaleString() : '—' }}</span>
+            <td data-label="Caught" class="editable-cell" *ngIf="activeTab === 'screenshots'" (click)="startInlineEdit(row, 'caught', $event)">
+              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'caught')">{{ row.caught !== null ? row.caught.toLocaleString() : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'caught'" type="number" min="0" max="99999999" [value]="row.caught !== null ? row.caught : ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'caught', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event)" class="inline-edit-input" />
             </td>
-            <td data-label="PokéStops" class="editable-cell" (click)="startInlineEdit(row, 'stop_visited', $event)">
-              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'stop_visited')">{{ !isStardustEntry(row) && row.stop_visited !== null ? row.stop_visited.toLocaleString() : '—' }}</span>
+            <td data-label="PokéStops" class="editable-cell" *ngIf="activeTab === 'screenshots'" (click)="startInlineEdit(row, 'stop_visited', $event)">
+              <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'stop_visited')">{{ row.stop_visited !== null ? row.stop_visited.toLocaleString() : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'stop_visited'" type="number" min="0" max="99999999" [value]="row.stop_visited !== null ? row.stop_visited : ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'stop_visited', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event)" class="inline-edit-input" />
             </td>
-            <td data-label="Stardust" class="editable-cell" (click)="startInlineEdit(row, 'stardust', $event)">
+            <td data-label="Stardust" class="editable-cell" *ngIf="activeTab === 'stardust'" (click)="startInlineEdit(row, 'stardust', $event)">
               <span *ngIf="!(editingCell?.id === row.id && editingCell?.field === 'stardust')">{{ row.stardust !== null && row.stardust !== undefined ? row.stardust.toLocaleString() : '—' }}</span>
               <input *ngIf="editingCell?.id === row.id && editingCell?.field === 'stardust'" type="number" min="0" max="99999999999" [value]="row.stardust !== null ? row.stardust : ''" #inlineInput autofocus (keyup.enter)="inlineInput.blur()" (blur)="saveInlineEdit(row, 'stardust', inlineInput.value)" (click)="$event.stopPropagation()" (keydown)="preventInvalidChars($event)" class="inline-edit-input" />
             </td>
@@ -144,11 +152,12 @@
             <td data-label="Date">{{ formatDate(row.created_at) }}</td>
             <td data-label="Uploaded" *ngIf="showUploadedDate">{{ row.uploaded_at ? formatDate(row.uploaded_at) : '—' }}</td>
             <td data-label="Label"><input type="text" [(ngModel)]="editData.entry_name" maxlength="30" class="edit-input" (keyup.enter)="saveEdit()" /></td>
-            <td data-label="Level"><input type="number" [(ngModel)]="editData.level" min="1" max="80" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
-            <td data-label="Total XP"><input type="number" [(ngModel)]="editData.total_xp" min="0" max="2000000000" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
-            <td data-label="Distance"><input type="number" [(ngModel)]="editData.distance_walked" min="0" max="1000000" step="0.1" (keydown)="preventInvalidChars($event, true)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
-            <td data-label="Caught"><input type="number" [(ngModel)]="editData.caught" min="0" max="99999999" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
-            <td data-label="PokéStops"><input type="number" [(ngModel)]="editData.stop_visited" min="0" max="99999999" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="Level" *ngIf="activeTab === 'screenshots'"><input type="number" [(ngModel)]="editData.level" min="1" max="80" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="Total XP" *ngIf="activeTab === 'screenshots'"><input type="number" [(ngModel)]="editData.total_xp" min="0" max="2000000000" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="Distance" *ngIf="activeTab === 'screenshots'"><input type="number" [(ngModel)]="editData.distance_walked" min="0" max="1000000" step="0.1" (keydown)="preventInvalidChars($event, true)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="Caught" *ngIf="activeTab === 'screenshots'"><input type="number" [(ngModel)]="editData.caught" min="0" max="99999999" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="PokéStops" *ngIf="activeTab === 'screenshots'"><input type="number" [(ngModel)]="editData.stop_visited" min="0" max="99999999" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
+            <td data-label="Stardust" *ngIf="activeTab === 'stardust'"><input type="number" [(ngModel)]="editData.stardust" min="0" max="99999999999" (keydown)="preventInvalidChars($event)" class="edit-input" (keyup.enter)="saveEdit()" /></td>
             <td data-label="Actions" class="actions">
               <div class="action-btns">
                 <button class="action-btn save-btn" (click)="saveEdit()" title="Save">

@@ -137,8 +137,8 @@ describe('Stats Controller', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual([{ level: 41 }]);
-      expect(statsRepository.getPaginatedStatsByGoogleId).toHaveBeenCalledWith(testGoogleId, '50', '0', 'created_at', 'desc');
-      expect(cache.set).toHaveBeenCalledWith(`getData_${testGoogleId}_50_0_created_at_desc`, [{ level: 41 }]);
+      expect(statsRepository.getPaginatedStatsByGoogleId).toHaveBeenCalledWith(testGoogleId, '50', '0', 'created_at', 'desc', undefined);
+      expect(cache.set).toHaveBeenCalledWith(`getData_${testGoogleId}_50_0_created_at_desc_all`, [{ level: 41 }]);
     });
   });
 
